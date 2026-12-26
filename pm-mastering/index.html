@@ -204,6 +204,7 @@ footer a{color:var(--txt-2)}
     <nav aria-label="Secciones"><ul>
       <li><a href="#que-es">Qué es</a></li>
       <li><a href="#como-funciona">Cómo funciona</a></li>
+      <li><a href="#auto-mezcla">Auto-mezcla</a></li>
       <li><a href="#controles">Controles</a></li>
       <li><a href="#artistas">Artistas</a></li>
       <li><a href="#tutorial">Tutorial</a></li>
@@ -253,6 +254,9 @@ footer a{color:var(--txt-2)}
         <div class="feature"><span class="dot" style="background:var(--blue)"></span><div>
           <h3>Medición y referencia</h3>
           <p>LUFS integrado y short-term, true peak, PLR, correlación y cuánto va a ajustar Spotify. Cargás un tema de referencia y ves en qué bandas tu mezcla tiene más o menos energía.</p></div></div>
+        <div class="feature"><span class="dot" style="background:var(--acid)"></span><div>
+          <h3>Auto-mezcla y Mis ajustes</h3>
+          <p>Con dos clics escucha todas las pistas y arma una mezcla equilibrada. Lo que te guste lo guardás con un nombre y lo reusás cuando quieras.</p></div></div>
       </div>
       <div class="poster grain">
         <div class="bg" aria-hidden="true" style="background:radial-gradient(60% 50% at 50% 100%,var(--coral),transparent 70%),radial-gradient(55% 45% at 50% 0%,var(--blue),transparent 70%),linear-gradient(180deg,#1c000b,#2b0904 50%,#001624)"></div>
@@ -288,10 +292,44 @@ footer a{color:var(--txt-2)}
   </div>
 </section>
 
+<!-- ================= AUTO-MEZCLA ================= -->
+<section id="auto-mezcla" aria-labelledby="t-am">
+  <div class="wrap">
+    <div class="kicker"><b>03</b><span class="mono">Auto-mezcla · solo en Ableton</span></div>
+    <h2 id="t-am">Dos clics y la mezcla queda equilibrada.</h2>
+    <p class="intro">PM Mastering escucha todas las pistas que tienen PM Mastering Track mientras suena el estribillo. Después ajusta cada una según qué instrumento es y cómo suena, y al final lleva el master al loudness de tu estilo.</p>
+    <div class="flow" style="grid-template-columns:repeat(3,1fr)">
+      <div class="step"><div class="n">ANTES <i style="background:var(--lav)"></i></div><h3>Prepará las pistas</h3><p>Poné PM Mastering Track en cada pista y elegí su instrumento en el bloque Preset (voz, bajo, guitarra…). PM Mastering va en el master.</p></div>
+      <div class="step"><div class="n">CLIC 1 <i style="background:var(--acid)"></i></div><h3>Empezar a escuchar</h3><p>Dale play al estribillo y tocá <em>▶ Empezar a escuchar</em>. Vas a ver «● Escuchando», los segundos, cuántas pistas escucha y una barra que se llena.</p></div>
+      <div class="step"><div class="n">CLIC 2 <i style="background:var(--coral)"></i></div><h3>Listo, ajustar mezcla</h3><p>Desde los 10 segundos ya podés tocarlo; lo ideal son 20. Seguí reproduciendo unos 13 segundos más mientras ajusta el master.</p></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card">
+        <h3>Qué ajusta</h3>
+        <p><strong>Volumen:</strong> la voz y la batería adelante, el bajo firme, y guitarras, pads y efectos alrededor.</p>
+        <p><strong>EQ:</strong> compara cada pista con una referencia neutra y corrige barro, presencia y aire, abriendo espacio donde los instrumentos se pisan.</p>
+        <p><strong>Dinámica:</strong> compresión según cuán irregular es cada pista, y de-esser si las eses de una voz son fuertes.</p>
+        <p><strong>Master:</strong> lo lleva al objetivo de LUFS en dos pasadas, con el techo de true peak del estilo.</p>
+      </div>
+      <div class="card">
+        <h3>Feedback en cada paso</h3>
+        <p>Cada pista te muestra qué le cambió, por ejemplo «✓ Auto-mezcla: Gain −7.6 dB · Barro −2.2 · Comp 0.24».</p>
+        <p>Si te olvidaste de darle play, o no hay pistas con PM Mastering Track, te lo avisa y te dice qué hacer.</p>
+        <p><strong>¿No te convence?</strong> <em>Deshacer auto-mezcla</em> vuelve todas las pistas y el master a como estaban.</p>
+        <p>Son reglas de mezcla, no magia: te da una base prolija en segundos, y los toques de gusto siguen siendo tuyos.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>Mis ajustes: guardá lo que te gustó</h3>
+      <p>En los dos devices (y en los plugins VST3/AU) hay un bloque <strong>Mis ajustes</strong>. Escribís un nombre, tocás <em>Guardar</em> y queda guardado con todos los valores. Para usarlo de nuevo, lo elegís en la lista y tocás <em>Cargar</em>. Los ajustes se guardan en un archivo en tu compu (en Ableton, dentro de la User Library), así que siguen ahí aunque cierres el programa o apagues la computadora.</p>
+    </div>
+  </div>
+</section>
+
 <!-- ================= DESCARGAS ================= -->
 <section id="descargas" aria-labelledby="t-dl">
   <div class="wrap">
-    <div class="kicker"><b>03</b><span class="mono">Descargar e instalar</span></div>
+    <div class="kicker"><b>04</b><span class="mono">Descargar e instalar</span></div>
     <h2 id="t-dl">Elegí dónde lo vas a usar.</h2>
     <p class="intro">Si trabajás en Ableton Live Suite (o tenés Max for Live), bajá la primera opción. Para otro DAW, o si preferís un plugin tradicional, bajá la VST3/AU.</p>
     <div class="grid g2">
@@ -300,7 +338,7 @@ footer a{color:var(--txt-2)}
         <span class="mono">Opción A</span>
         <h3 style="font-size:30px;margin-top:6px">Ableton · Max for Live</h3>
         <div class="meta"><span class="pill">Live 12 con Max for Live</span><span class="pill">Mac y Windows</span><span class="pill">.amxd · 2 devices</span></div>
-        <a class="btn primary" href="downloads/PM-Mastering-Ableton.zip" download>Descargar para Ableton <small>ZIP · 30 KB</small></a>
+        <a class="btn primary" href="downloads/PM-Mastering-Ableton.zip" download>Descargar para Ableton <small>ZIP · 41 KB</small></a>
         <ol>
           <li>Descomprimí el ZIP.</li>
           <li>Mové la carpeta <code>PM Mastering (Ableton)</code> a tu User Library: <code>Música/Ableton/User Library/Presets/Audio Effects/Max Audio Effect</code>.</li>
@@ -332,7 +370,7 @@ footer a{color:var(--txt-2)}
 <!-- ================= CONTROLES ================= -->
 <section id="controles" aria-labelledby="t-ctl">
   <div class="wrap">
-    <div class="kicker"><b>04</b><span class="mono">Cómo se usa</span></div>
+    <div class="kicker"><b>05</b><span class="mono">Cómo se usa</span></div>
     <h2 id="t-ctl">Qué hace cada control.</h2>
     <p class="intro">Abrí solo el bloque que necesites. En Ableton también podés pasar el mouse por cualquier control y leer la explicación en el Info View; en la versión VST3 aparece como tooltip.</p>
 
@@ -346,16 +384,19 @@ footer a{color:var(--txt-2)}
         <dl><dt>6 · Referencia</dt><dd>Soltá un tema, activá <em>Analizar</em> y mirá las 6 bandas. Con <em>Oír: referencia</em> escuchás la referencia al mismo volumen que tu mezcla.</dd></dl>
         <dl><dt>Medición</dt><dd>LUFS integrado y true peak en grande. Short-term, PLR (rango dinámico), correlación y cuánto subirá o bajará Spotify tu tema.</dd></dl>
         <dl><dt>Avisos</dt><dd>True peak sobre el techo, fase y poca dinámica. <em>Reset</em> reinicia la medición: usalo antes de reproducir el tema completo.</dd></dl>
+        <dl><dt>✦ Auto-mezcla</dt><dd>Clic 1: empieza a escuchar todas las pistas. Clic 2: ajusta pistas y master. <em>Deshacer</em> vuelve todo atrás.</dd></dl>
+        <dl><dt>Mis ajustes</dt><dd>Nombre, <em>Guardar</em>, lista de guardados, <em>Cargar</em> y <em>Borrar</em>. Se conservan entre sesiones.</dd></dl>
       </div>
     </details>
     <details><summary>PM Mastering Track · pistas <span class="mono">5 bloques</span></summary>
       <div class="ctl">
         <dl><dt>1 · Preset</dt><dd>Voz, coros, guitarra, bajo, batería, synth, piano, FX y 7 presets de artista. No cambia la ganancia ni el paneo.</dd></dl>
         <dl><dt>2 · Nivel</dt><dd>Activá <em>Aprender</em>, reproducí la parte representativa y desactivalo: ajusta Gain para que la pista quede en el Objetivo (−18 dBFS RMS por defecto).</dd></dl>
-        <dl><dt>3 · Tono</dt><dd>Corte de graves, Barro 350 Hz, Presencia 3.5 kHz, Aire 12 kHz y Vintage.</dd></dl>
+        <dl><dt>3 · Tono</dt><dd>Corte de graves, Barro 350 Hz (la zona de 200–500 Hz que, cargada, suena opaca: bajarlo limpia), Presencia 3.5 kHz, Aire 12 kHz y Vintage.</dd></dl>
         <dl><dt>4 · Dinámica</dt><dd>Comp (una sola perilla), De-ess para las eses y Calidez.</dd></dl>
         <dl><dt>5 · Espacio</dt><dd>Ancho, Paneo, Distancia (aleja la pista con menos brillo y reflexiones tempranas) y Bajos mono.</dd></dl>
         <dl><dt>Diagnóstico</dt><dd>Pico, RMS, correlación y reducción del compresor y el de-esser, con avisos de picos, fase, graves en estéreo y DC offset.</dd></dl>
+        <dl><dt>Mis ajustes</dt><dd>Guardá la configuración de la pista con un nombre y volvé a cargarla en otro proyecto.</dd></dl>
       </div>
     </details>
   </div>
@@ -364,7 +405,7 @@ footer a{color:var(--txt-2)}
 <!-- ================= ARTISTAS ================= -->
 <section id="artistas" aria-labelledby="t-art">
   <div class="wrap">
-    <div class="kicker"><b>05</b><span class="mono">Presets de artista</span></div>
+    <div class="kicker"><b>06</b><span class="mono">Presets de artista</span></div>
     <h2 id="t-art">Cinco sonidos de referencia.</h2>
     <p class="intro">Son puntos de partida inspirados en cómo suenan esos discos, no copias. Cada artista tiene un estilo en el master y presets de voz (y guitarra o beat) para las pistas.</p>
     <div class="artists">
@@ -406,7 +447,7 @@ footer a{color:var(--txt-2)}
 <!-- ================= TUTORIAL ================= -->
 <section id="tutorial" aria-labelledby="t-tut">
   <div class="wrap">
-    <div class="kicker"><b>06</b><span class="mono">Tutorial de ejemplo</span></div>
+    <div class="kicker"><b>07</b><span class="mono">Tutorial de ejemplo</span></div>
     <h2 id="t-tut">Un tema dream pop, listo para Spotify.</h2>
     <p class="intro">Ejemplo con un tema de voz, dos guitarras, bajo, batería y un pad, en el estilo Cocteau Twins. Los valores son un punto de partida: escuchá siempre antes de quedarte con un número.</p>
     <div class="tut">
@@ -423,8 +464,8 @@ footer a{color:var(--txt-2)}
       <ol class="tlist">
         <li><h3>Poné PM Mastering Track en cada pista</h3>
           <p>Elegí el preset y tocá <em>Aplicar</em>: voz principal con <strong>Voz · Elizabeth Fraser</strong>, guitarras con <strong>Guitarra · Cocteau Twins</strong>, bajo con <strong>Bajo</strong>, batería con <strong>Batería / bombo</strong> y el pad con <strong>Synth / pad</strong>.</p></li>
-        <li><h3>Nivelá con «Aprender»</h3>
-          <p>En cada pista activá <em>Aprender</em>, reproducí el estribillo 10 segundos y desactivalo. Todas quedan cerca de −18 dBFS RMS, y la mezcla arranca balanceada sin tocar los faders.</p></li>
+        <li><h3>Hacé la base con la auto-mezcla</h3>
+          <p>Poné PM Mastering en el master. Dale play al estribillo, tocá <em>▶ Empezar a escuchar</em> y esperá unos 20 segundos. Tocá <em>■ Listo, ajustar mezcla</em> y dejá sonar mientras ajusta el master. Cada pista te muestra qué cambió.</p></li>
         <li><h3>Ubicá cada cosa en el espacio</h3>
           <p>Abrí las guitarras a los costados y dejá la voz al centro y adelante.</p>
           <div class="vals"><span>Guitarra 1 · Paneo <b>−0.6</b></span><span>Guitarra 2 · Paneo <b>+0.6</b></span><span>Pad · Distancia <b>0.5</b></span><span>Voz · Distancia <b>0.2</b></span></div></li>
@@ -439,6 +480,8 @@ footer a{color:var(--txt-2)}
           <p>Soltá tu referencia y activá <em>Analizar</em>. Si <em>Cuerpo</em> marca +3 dB, tu mezcla tiene más medios-graves: bajá Cuerpo en el bloque Tono. Alterná <em>Oír: referencia</em> para escuchar la diferencia al mismo volumen.</p></li>
         <li><h3>Llevalo al objetivo</h3>
           <p>Tocá <em>Reset</em>, reproducí el estribillo más fuerte y tocá <em>Llevar al objetivo</em>. Después reproducí el tema completo y revisá que el LUFS integrado quede cerca de −12 y el true peak en −1 dBTP o menos.</p></li>
+        <li><h3>Guardá tu ajuste</h3>
+          <p>Si te gustó cómo quedó, en <em>Mis ajustes</em> escribí un nombre (por ejemplo «Dream pop · voz Pau») y tocá <em>Guardar</em>. Lo vas a poder cargar en tus próximos temas.</p></li>
         <li><h3>Exportá</h3>
           <p><em>File → Export Audio/Video</em>: WAV, 24 bits, 48 kHz, sin normalizar. Con todos los avisos en verde ya está listo para tu distribuidor.</p></li>
       </ol>
@@ -449,7 +492,7 @@ footer a{color:var(--txt-2)}
 <!-- ================= FAQ ================= -->
 <section id="faq" class="faq" aria-labelledby="t-faq">
   <div class="wrap">
-    <div class="kicker"><b>07</b><span class="mono">Preguntas</span></div>
+    <div class="kicker"><b>08</b><span class="mono">Preguntas</span></div>
     <h2 id="t-faq">Lo que conviene saber.</h2>
     <details><summary>¿A qué volumen tengo que masterizar para Spotify?</summary>
       <div class="ans"><p>Spotify normaliza todo a −14 LUFS: si tu tema está más fuerte, lo baja. Masterizar a −14 conserva la dinámica. Si apuntás más fuerte (−10, −9), usá un techo de −2 dBTP para evitar distorsión al convertir a formatos comprimidos. El campo <em>Spotify ajusta</em> te muestra cuánto lo va a mover.</p></div></details>
@@ -463,6 +506,10 @@ footer a{color:var(--txt-2)}
       <div class="ans"><p>No: esos servicios no permiten bajar ni analizar su audio. Lo que sí podés hacer es escribir el nombre del artista en el buscador para que te sugiera el estilo, y para comparar en detalle usar un archivo propio o comprado (Bandcamp, iTunes, Qobuz).</p></div></details>
     <details><summary>¿Cómo funciona el buscador de artistas?</summary>
       <div class="ans"><p>Consulta los géneros del artista en MusicBrainz, una base de datos musical abierta, y los compara con los 20 estilos. Si escribís uno de los cinco artistas con preset propio, lo elige directo. Necesita internet; el audio nunca sale de tu compu.</p></div></details>
+    <details><summary>¿La auto-mezcla reemplaza mezclar?</summary>
+      <div class="ans"><p>No. Arma una base equilibrada (niveles, EQ correctiva, compresión, de-esser, graves en mono y loudness del master) con reglas de mezcla profesionales. Las decisiones artísticas, como efectos, automatizaciones o qué destacar en cada parte, siguen siendo tuyas. Funciona solo en la versión de Ableton, porque ahí los devices pueden comunicarse entre sí.</p></div></details>
+    <details><summary>¿Dónde se guardan «Mis ajustes»?</summary>
+      <div class="ans"><p>En Ableton, en un archivo dentro de tu User Library, al lado de los devices (<code>PM Mastering Track - mis ajustes.json</code>). En la versión VST3/AU, en la carpeta de datos de aplicaciones (<code>~/Library/Application Support/PM Mastering</code> en Mac). Si reinstalás o cambiás de compu, copiá ese archivo.</p></div></details>
     <details><summary>Mi Mac no abre el plugin.</summary>
       <div class="ans"><p>Como no tiene firma de Apple, macOS puede ponerlo en cuarentena. Corré el comando de la sección de descarga, reiniciá el DAW y volvé a escanear los plugins.</p></div></details>
   </div>

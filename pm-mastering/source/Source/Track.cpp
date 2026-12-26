@@ -300,6 +300,8 @@ public:
         cDc.okText = "Sin DC offset"; cDc.warnText = "DC offset (ya filtrado)";
         for (auto* c : { &cPeak, &cPhase, &cLow, &cDc }) addAndMakeVisible (*c);
         addAndMakeVisible (meter);
+        userPresets = std::make_unique<UserPresets> (p.st, "Track");
+        addAndMakeVisible (*userPresets);
         setSize (760, 430);
         startTimerHz (20);
     }
@@ -337,6 +339,7 @@ public:
         cDin = { cTono.getRight() + gap, y2, 190, h2 };
         cEsp = { cDin.getRight() + gap, y2, 760 - 12 - (cDin.getRight() + gap), h2 };
 
+        userPresets->setBounds (760 - 12 - 380, 8, 380, 26);
         auto in = [] (juce::Rectangle<int> r) { return r.reduced (12).withTrimmedTop (20); };
         auto r = in (cPreset);
         preset.setBounds (r.removeFromTop (26)); r.removeFromTop (6);
@@ -390,6 +393,7 @@ private:
     Readout rPeak, rRms, rCorr, rGr, rLearn;
     Chip cPeak, cPhase, cLow, cDc;
     Meter meter;
+    std::unique_ptr<UserPresets> userPresets;
     juce::Rectangle<int> cPreset, cNivel, cDiag, cTono, cDin, cEsp;
     bool wasLearning = false;
 };

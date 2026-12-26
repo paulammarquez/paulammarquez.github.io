@@ -106,6 +106,9 @@ def track_code():
     F.add("LP", "lpco(4000, 0.707)")
     F.add("LA", "lpco(150, 0.707)")
     F.add("VL", "lpco(20000*pow(0.25, vint), 0.707)")
+    F.add("AB", "bpco(350, 1.0)")
+    F.add("AP", "bpco(3500, 0.9)")
+    F.add("AH", "hpco(9000, 0.707)")
     c = F.c
     code = FUNCS + r"""
 dcb(x) {
@@ -137,6 +140,7 @@ History tick(-1);
 """ + "\n".join(F.decl) + r"""
 History cenv(0), senv(0), dgr(0), ph(0), msq(0), mlr(0), mll(0), mrr(0);
 History lsum(0), lcnt(0), lmeas(-70), dcav(0), lsE(0), lmE(0);
+History sLM(0), sPR(0), sAI(0), sSB(0), sLo(0), sLS(0), lpk(0);
 Delay erL(8192);
 Delay erR(8192);
 
@@ -145,24 +149,41 @@ sr = samplerate;
 inL = in1;
 inR = in2;
 
-// ---- ganancia automatica: medir RMS de la entrada mientras learn = 1
+// ---- ganancia automatica + analisis para la auto-mezcla (mientras learn = 1)
+amid = (inL + inR)*0.5;
+aside = (inL - inR)*0.5;
+ab1 = bq(amid, """ + c("AB") + r""");
+ab2 = bq(amid, """ + c("AP") + r""");
+ab3 = bq(amid, """ + c("AH") + r""");
+ab4 = bq(amid, """ + c("BP") + r""");
+alm = bq(amid, """ + c("LA") + r""");
+als = bq(aside, """ + c("LA") + r""");
+en = (inL*inL + inR*inR)*0.5;
 if (change(learn > 0.5) > 0) {
 	lsum = 0;
 	lcnt = 0;
+	sLM = 0; sPR = 0; sAI = 0; sSB = 0; sLo = 0; sLS = 0; lpk = 0;
 }
 if (learn > 0.5) {
-	en = (inL*inL + inR*inR)*0.5;
 	if (en > 0.000001) {
 		lsum = lsum + en;
 		lcnt = lcnt + 1;
+		sLM = sLM + ab1*ab1;
+		sPR = sPR + ab2*ab2;
+		sAI = sAI + ab3*ab3;
+		sSB = sSB + ab4*ab4;
+		sLo = sLo + alm*alm;
+		sLS = sLS + als*als;
+		lpk = max(lpk, max(abs(inL), abs(inR)));
 	}
 	if (lcnt > 0) {
 		lmeas = 10*log10(lsum/lcnt);
 	}
 }
+s3 = max(sLM + sPR + sAI, 0.000000000001);
 
 // ---- DC offset (medicion) + bloqueo
-dcc = 1 - exp(-1/sr);
+dcc = 1 - exp(-1/(5*sr));
 dcav = dcav + dcc*((inL + inR)*0.5 - dcav);
 dcdb = atodb(max(abs(dcav), 0.0000001));
 
@@ -298,6 +319,12 @@ out7 = grdb;
 out8 = dgr;
 out9 = lsratio;
 out10 = dcdb;
+out11 = 10*log10(max(sLM, 0.000000000001)/s3);
+out12 = 10*log10(max(sPR, 0.000000000001)/s3);
+out13 = 10*log10(max(sAI, 0.000000000001)/s3);
+out14 = 10*log10(max(sSB, 0.000000000001)/s3);
+out15 = atodb(max(lpk, 0.0000001)) - lmeas;
+out16 = 10*log10(max(sLS, 0.000000000001)/max(sLo, 0.000000000001));
 """
     return code
 

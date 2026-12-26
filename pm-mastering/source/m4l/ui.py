@@ -1,6 +1,7 @@
 """Pau Mix v2 — UI rediseñada + presets de artista. DSP importado de build.py."""
 from build import track_code, master_code, write_amxd, APPV
 import lookup
+import automix
 
 # ---------------------------------------------------------------- design tokens
 CARD = [0.165, 0.165, 0.185, 1.0]
@@ -209,6 +210,58 @@ def preset_block(p, menu, apply, presets, keys, tipbox, tip_index):
         p.c(sel2, i, t, 0); p.c(t, 0, tipbox, 0)
 
 
+def user_presets_card(p, x, tg, kind):
+    """Card «Mis ajustes»: guardar / cargar configuraciones propias (archivo en la User Library)."""
+    p.card(x, 170, "MIS AJUSTES")
+    X, W = x + 6, 158
+    p.label("Guardá esta configuración con un nombre", [X, 20, W, 12], 7.5)
+    name = p.add({"maxclass": "textedit", "numinlets": 1, "numoutlets": 4, "outlettype": ["", "int", "", ""],
+                  "parameter_enable": 0, "lines": 1, "wordwrap": 0, "keymode": 1, "tabmode": 0, "fontsize": F_LABEL, "rounded": 4,
+                  "bgcolor": DARK, "textcolor": TXT, "bordercolor": ACCENT_DIM, "border": 1, "text": "",
+                  "annotation": "Escribí un nombre (por ejemplo «Voz demo dic») y tocá Guardar o apretá Enter."},
+                 [X, 33, W, 18])
+    save = p.add({"maxclass": "live.text", "mode": 0, "text": "Guardar", "texton": "Guardar", "fontsize": F_LABEL,
+                  "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "parameter_enable": 0,
+                  "bgcolor": ACCENT_DIM, "activebgcolor": ACCENT_DIM, "textcolor": TXT, "rounded": 4,
+                  "annotation": "Guarda todos los valores actuales con el nombre de arriba."}, [X, 55, W, 18])
+    p.label("Guardados", [X, 77, W, 12], 7.5)
+    menu = p.add({"maxclass": "umenu", "numinlets": 1, "numoutlets": 3, "outlettype": ["int", "", ""],
+                  "parameter_enable": 0, "fontsize": F_LABEL, "items": [], "rounded": 4,
+                  "bgcolor": DARK, "textcolor": TXT, "arrowcolor": ACCENT, "bgfillcolor_color": DARK,
+                  "annotation": "Tus ajustes guardados. Elegí uno y tocá Cargar."}, [X, 90, W, 18])
+    load = p.add({"maxclass": "live.text", "mode": 0, "text": "Cargar", "texton": "Cargar", "fontsize": F_LABEL,
+                  "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "parameter_enable": 0,
+                  "bgcolor": KNOB_BG, "activebgcolor": KNOB_BG, "textcolor": TXT, "rounded": 4,
+                  "annotation": "Aplica el ajuste elegido."}, [X, 112, 77, 18])
+    dele = p.add({"maxclass": "live.text", "mode": 0, "text": "Borrar", "texton": "Borrar", "fontsize": F_LABEL,
+                  "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "parameter_enable": 0,
+                  "bgcolor": KNOB_BG, "activebgcolor": KNOB_BG, "textcolor": TXT, "rounded": 4,
+                  "annotation": "Borra el ajuste elegido."}, [X + 81, 112, 77, 18])
+    st = p.label("Se guardan en tu User Library: siguen ahí aunque cierres Live o apagues la compu.",
+                 [X, 134, W, 30], 7.5)
+    js = p.add({"maxclass": "newobj", "text": f"js pm_presets {kind}", "numinlets": 1, "numoutlets": 3,
+                "outlettype": ["", "", ""], "saved_object_attributes": {"filename": "pm_presets", "parameter_enable": 0}})
+    rt = p.obj("route text", 2, 2)
+    ps = p.obj("prepend save", 2, 1)
+    tb = p.obj("t b", 1, 1, ["bang"])
+    p.c(name, 0, rt, 0); p.c(rt, 0, ps, 0); p.c(ps, 0, js, 0)
+    p.c(save, 0, tb, 0); p.c(tb, 0, name, 0)
+    psel = p.obj("prepend sel", 2, 1)
+    p.c(menu, 1, psel, 0); p.c(psel, 0, js, 0)
+    for btn, word in ((load, "load"), (dele, "remove")):
+        t = p.obj("t b", 1, 1, ["bang"]); m = p.msg(word)
+        p.c(btn, 0, t, 0); p.c(t, 0, m, 0); p.c(m, 0, js, 0)
+    p.c(js, 1, menu, 0); p.c(js, 2, st, 0)
+    snd = p.obj("s ---pst", 1, 0)
+    p.c(js, 0, snd, 0)
+    for k, d in tg.items():
+        if k in ("ab", "refon"):
+            continue
+        c = p.obj(f"prepend cur {k}", 2, 1)
+        p.c(d, 0, c, 0); p.c(c, 0, js, 0)
+    return js
+
+
 # ================================================================ TRACK
 # name, tip, hpf, mud, pres, air, comp, deess, sat, width, depth, monolow, vint
 TRACK_PRESETS = [
@@ -235,7 +288,7 @@ TP_KEYS = ["hpf", "mud", "pres", "air", "comp", "deess", "sat", "width", "depth"
 
 def build_track():
     p = P()
-    W = 826
+    W = 1000
     # cards first (painted behind)
     p.card(4, 140, "1 · PRESET")
     p.card(148, 100, "2 · NIVEL")
@@ -244,7 +297,7 @@ def build_track():
     p.card(502, 120, "5 · ESPACIO")
     p.card(626, 170, "DIAGNÓSTICO")
 
-    g = p.gen(track_code(), 10)
+    g = p.gen(track_code(), 16)
     dev = io(p, g)
     tg = {}
 
@@ -276,6 +329,7 @@ def build_track():
     target = p.dial("objetivo", "Objetivo RMS", "Objetivo", -30, -6, -18, 4, [152, 22, *D],
                     info="Nivel promedio al que querés llevar la pista. -18 dBFS es un buen punto para mezclar.")
     p.c(dev, 0, target, 0)
+    tg["objetivo"] = target
     gain = gd("gain", "Ganancia", "Gain", -24, 24, 0, 4, [198, 22, *D], info="Ganancia de entrada de la pista.")
     learn = p.text("learn", "Aprender nivel", "Learn", "Aprender", "● Midiendo", [152, 76, 92, 20],
                    info="Activalo, reproducí la parte más representativa y desactivalo: ajusta Gain al objetivo.",
@@ -338,15 +392,40 @@ def build_track():
     p.chip(S[2], "> -0.3", "Picos al máximo: bajá Gain", "Picos OK", [632, 94, 160, 14])
     p.chip(S[4], "< -0.05", "Fase: probá Polaridad", "Fase OK", [632, 110, 160, 14])
     p.chip(s_ls, "> -12.", "Bajos en estéreo: activá Mono", "Bajos OK", [632, 126, 160, 14])
-    p.chip(s_dc, "> -60.", "DC offset (ya filtrado)", "Sin DC offset", [632, 142, 160, 14])
+    p.chip(s_dc, "> -40.", "DC offset (ya filtrado)", "Sin DC offset", [632, 142, 160, 14])
 
     m1, m2 = p.meter([802, 8, 8, 154]), p.meter([812, 8, 8, 154])
     p.c(g, 0, m1, 0); p.c(g, 1, m2, 0)
 
+    # ---- auto-mezcla (pista)
+    am = p.add({"maxclass": "newobj", "text": "js pm_automix_track", "numinlets": 1, "numoutlets": 3,
+                "outlettype": ["", "", ""], "saved_object_attributes": {"filename": "pm_automix_track", "parameter_enable": 0}})
+    rc = p.obj("r pm_am_cmd", 0, 1)
+    p.c(rc, 0, am, 0)
+    p.c(am, 0, g, 0)
+    sndp = p.obj("s ---pst", 1, 0)
+    p.c(am, 1, sndp, 0)
+    p.c(am, 2, tip, 0)
+    pr_ = p.obj("prepend role", 2, 1)
+    p.c(mn, 0, pr_, 0); p.c(pr_, 0, am, 0)
+    for o, key in ((5, "rms"), (10, "lm"), (11, "pr"), (12, "ai"), (13, "sib"), (14, "crest"), (15, "ls")):
+        s = snap(p, g, o, 200)
+        pm = p.obj(f"prepend m {key}", 2, 1)
+        p.c(s, 0, pm, 0); p.c(pm, 0, am, 0)
+    for k, d in tg.items():
+        c = p.obj(f"prepend cur {k}", 2, 1)
+        p.c(d, 0, c, 0); p.c(c, 0, am, 0)
+
+    user_presets_card(p, 826, tg, "Track")
+    pj = [b["box"]["id"] for b in p.boxes if b["box"].get("text", "").startswith("js pm_presets")][0]
+    im = p.msg("init")
+    p.c(dev, 0, im, 0); p.c(im, 0, pj, 0)
+
     rp = p.obj("r ---pst", 0, 1)
-    rt = p.obj("route " + " ".join(TP_KEYS), 2, len(TP_KEYS) + 1)
+    keys = list(tg.keys())
+    rt = p.obj("route " + " ".join(keys), 2, len(keys) + 1)
     p.c(rp, 0, rt, 0)
-    for i, k in enumerate(TP_KEYS):
+    for i, k in enumerate(keys):
         p.c(rt, i, tg[k], 0)
     return p.patcher(W)
 
@@ -382,7 +461,7 @@ ST_KEYS = ["eqlo", "eqlomid", "eqpres", "eqair", "cthr", "cratio", "catt", "crel
 
 def build_master():
     p = P()
-    W = 1252
+    W = 1624
     p.card(4, 170, "1 · ESTILO")
     p.card(178, 188, "2 · TONO")
     p.card(370, 142, "3 · COMPRESOR")
@@ -417,7 +496,7 @@ def build_master():
     names = [s[0] for s in STYLES]
     p.label("Buscá un artista o tema y apretá Enter", [10, 20, 158, 12], 7.5)
     search = p.add({"maxclass": "textedit", "numinlets": 1, "numoutlets": 4, "outlettype": ["", "int", "", ""],
-                    "parameter_enable": 0, "lines": 1, "wordwrap": 0, "fontsize": F_LABEL, "rounded": 4,
+                    "parameter_enable": 0, "lines": 1, "wordwrap": 0, "keymode": 1, "tabmode": 0, "fontsize": F_LABEL, "rounded": 4,
                     "bgcolor": DARK, "textcolor": TXT, "bordercolor": ACCENT_DIM, "border": 1, "text": "",
                     "annotation": "Escribí un artista (o «artista - tema») y apretá Enter: busca sus géneros en MusicBrainz y te sugiere el estilo más parecido."},
                    [10, 33, 158, 18])
@@ -554,18 +633,75 @@ def build_master():
         p.c(snap(p, g, 8 + i, 250), 0, nb, 0)
     p.label("dB vs. referencia · + = tu mezcla tiene más en esa banda", [1032, 142, 212, 22], 7.5)
 
+    # ---- desplazar todo para hacer lugar a la auto-mezcla a la izquierda
+    SH = 194
+    for b in p.boxes:
+        if b["box"].get("presentation"):
+            b["box"]["presentation_rect"][0] += SH
+
+    # ---- auto-mezcla (master)
+    p.card(4, 190, "✦ AUTO-MEZCLA")
+    amst = p.label("1 · Poné PM Mastering Track en cada pista y elegí su instrumento. 2 · Reproducí el estribillo y tocá Empezar.",
+                   [10, 21, 178, 68], F_SMALL, TXT)
+    bar = p.add({"maxclass": "panel", "numinlets": 1, "numoutlets": 0, "bgcolor": ACCENT, "rounded": 3,
+                 "border": 0, "ignoreclick": 1}, [10, 92, 1, 6])
+    go = p.add({"maxclass": "live.text", "mode": 0, "text": "▶  Empezar a escuchar", "texton": "▶  Empezar a escuchar",
+                "fontsize": 10.0, "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "parameter_enable": 0,
+                "bgcolor": ACCENT_DIM, "activebgcolor": ACCENT_DIM, "bgoncolor": ACCENT, "activebgoncolor": ACCENT,
+                "textcolor": TXT, "textoncolor": DARK, "activetextoncolor": DARK, "rounded": 5,
+                "annotation": "Clic 1: empieza a escuchar todas las pistas (reproducí el estribillo). Clic 2: ajusta todas las pistas y el master."},
+               [10, 102, 178, 28])
+    p.label("Clic 1: escucha · Clic 2: ajusta todo", [10, 133, 178, 12], 7.5)
+    und = p.add({"maxclass": "live.text", "mode": 0, "text": "Deshacer auto-mezcla", "texton": "Deshacer auto-mezcla",
+                 "fontsize": 8.0, "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "parameter_enable": 0,
+                 "bgcolor": KNOB_BG, "activebgcolor": KNOB_BG, "textcolor": TXT2, "rounded": 4,
+                 "annotation": "Vuelve todas las pistas y el master a como estaban antes de la auto-mezcla."},
+                [10, 147, 110, 15])
+    amj = p.add({"maxclass": "newobj", "text": "js pm_automix_master", "numinlets": 1, "numoutlets": 5,
+                 "outlettype": ["", "", "", "", ""],
+                 "saved_object_attributes": {"filename": "pm_automix_master", "parameter_enable": 0}})
+    tg_ = p.obj("t b", 1, 1, ["bang"]); pc = p.msg("press")
+    p.c(go, 0, tg_, 0); p.c(tg_, 0, pc, 0); p.c(pc, 0, amj, 0)
+    tu = p.obj("t b", 1, 1, ["bang"]); mu = p.msg("undo")
+    p.c(und, 0, tu, 0); p.c(tu, 0, mu, 0); p.c(mu, 0, amj, 0)
+    rr = p.obj("r pm_am_rep", 0, 1); prr = p.obj("prepend rep", 2, 1)
+    p.c(rr, 0, prr, 0); p.c(prr, 0, amj, 0)
+    pi_ = p.obj("prepend integ", 2, 1); p.c(S[3], 0, pi_, 0); p.c(pi_, 0, amj, 0)
+    ps_ = p.obj("prepend st", 2, 1); p.c(S[2], 0, ps_, 0); p.c(ps_, 0, amj, 0)
+    pt_ = p.obj("prepend target", 2, 1); p.c(target, 0, pt_, 0); p.c(pt_, 0, amj, 0)
+    pl_ = p.obj("prepend lim", 2, 1); p.c(lim, 0, pl_, 0); p.c(pl_, 0, amj, 0)
+    p.c(amj, 0, amst, 0); p.c(amj, 1, go, 0)
+    pb = p.obj("expr 178.*$f1+1.", 1, 1, [""])
+    pbm = p.msg("presentation_rect 10 92 $1 6")
+    p.c(amj, 2, pb, 0); p.c(pb, 0, pbm, 0); p.c(pbm, 0, bar, 0)
+    p.c(amj, 3, lim, 0)
+    p.c(amj, 4, tbr, 0)
+    imm = p.msg("init"); p.c(dev, 0, imm, 0); p.c(imm, 0, amj, 0)
+
+    # ---- mis ajustes
+    user_presets_card(p, 1448, tg, "Master")
+    pj = [b["box"]["id"] for b in p.boxes if b["box"].get("text", "").startswith("js pm_presets")][0]
+    im = p.msg("init")
+    p.c(dev, 0, im, 0); p.c(im, 0, pj, 0)
+
     rp = p.obj("r ---pst", 0, 1)
-    rt = p.obj("route " + " ".join(ST_KEYS), 2, len(ST_KEYS) + 1)
+    keys = [k for k in tg.keys() if k not in ("ab", "refon")]
+    rt = p.obj("route " + " ".join(keys), 2, len(keys) + 1)
     p.c(rp, 0, rt, 0)
-    for i, k in enumerate(ST_KEYS):
+    for i, k in enumerate(keys):
         p.c(rt, i, tg[k], 0)
     return p.patcher(W)
 
 
 if __name__ == "__main__":
-    write_amxd("PM Mastering Track.amxd", build_track())
+    write_amxd("PM Mastering Track.amxd", build_track(),
+               [("pm_automix_track.js", "TEXT", automix.track_js(TRACK_PRESETS, TP_KEYS).encode("utf-8")),
+                ("pm_presets.js", "TEXT", automix.PRESETS_JS.encode("utf-8"))])
     js = lookup.js_code([s[0] for s in STYLES]).encode("utf-8")
-    write_amxd("PM Mastering.amxd", build_master(), [("pm_lookup.js", "TEXT", js)])
+    write_amxd("PM Mastering.amxd", build_master(),
+               [("pm_lookup.js", "TEXT", js),
+                ("pm_automix_master.js", "TEXT", automix.MASTER_JS.encode("utf-8")),
+                ("pm_presets.js", "TEXT", automix.PRESETS_JS.encode("utf-8"))])
     open("pm_lookup.js", "wb").write(js)
     open("/home/claude/PauMix/Source/Lookup.h", "w").write(lookup.cpp_header())
     print("ok")

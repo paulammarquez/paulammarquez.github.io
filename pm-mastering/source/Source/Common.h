@@ -240,6 +240,101 @@ struct Meter : juce::Component
     }
 };
 
+
+// «Mis ajustes»: guarda/carga el estado completo en ~/Library/Application Support/PM Mastering (o AppData en Windows)
+struct UserPresets : juce::Component
+{
+    juce::AudioProcessorValueTreeState& st;
+    juce::String kind;
+    juce::ComboBox list;
+    juce::TextButton saveB { "Guardar" }, delB { "Borrar" };
+    std::unique_ptr<juce::AlertWindow> ask;
+
+    UserPresets (juce::AudioProcessorValueTreeState& s, juce::String k) : st (s), kind (std::move (k))
+    {
+        list.setTextWhenNothingSelected (juce::String::fromUTF8 ("Mis ajustes\xe2\x80\xa6"));
+        list.setTextWhenNoChoicesAvailable (juce::String::fromUTF8 ("Todav\xc3\xada no guardaste ajustes"));
+        list.setTooltip (juce::String::fromUTF8 ("Tus ajustes guardados. Se conservan aunque cierres el programa."));
+        list.onChange = [this] { load (list.getText()); };
+        saveB.setTooltip (juce::String::fromUTF8 ("Guarda todos los valores actuales con un nombre."));
+        delB.setTooltip (juce::String::fromUTF8 ("Borra el ajuste elegido."));
+        saveB.onClick = [this] { askName(); };
+        delB.onClick = [this] { remove (list.getText()); };
+        for (auto* c : std::initializer_list<juce::Component*> { &list, &saveB, &delB }) addAndMakeVisible (c);
+        refresh();
+    }
+    juce::File file() const
+    {
+        auto d = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("PM Mastering");
+        d.createDirectory();
+        return d.getChildFile (kind + " - mis ajustes.xml");
+    }
+    std::unique_ptr<juce::XmlElement> readAll() const
+    {
+        if (auto x = juce::XmlDocument::parse (file())) return x;
+        return std::make_unique<juce::XmlElement> ("PMPresets");
+    }
+    void refresh()
+    {
+        list.clear (juce::dontSendNotification);
+        auto x = readAll(); int id = 1;
+        for (auto* e : x->getChildIterator()) list.addItem (e->getStringAttribute ("name"), id++);
+    }
+    void load (const juce::String& name)
+    {
+        auto x = readAll();
+        for (auto* e : x->getChildIterator())
+            if (e->getStringAttribute ("name") == name && e->getFirstChildElement() != nullptr)
+                st.replaceState (juce::ValueTree::fromXml (*e->getFirstChildElement()));
+    }
+    void save (const juce::String& raw)
+    {
+        const auto name = raw.trim();
+        if (name.isEmpty()) return;
+        auto x = readAll();
+        for (auto* e : x->getChildIterator())
+            if (e->getStringAttribute ("name") == name) { x->removeChildElement (e, true); break; }
+        auto* e = x->createNewChildElement ("preset");
+        e->setAttribute ("name", name);
+        e->addChildElement (st.copyState().createXml().release());
+        x->writeTo (file());
+        refresh();
+        list.setText (name, juce::dontSendNotification);
+    }
+    void remove (const juce::String& name)
+    {
+        if (name.isEmpty()) return;
+        auto x = readAll();
+        for (auto* e : x->getChildIterator())
+            if (e->getStringAttribute ("name") == name) { x->removeChildElement (e, true); break; }
+        x->writeTo (file());
+        refresh();
+    }
+    void askName()
+    {
+        ask = std::make_unique<juce::AlertWindow> (juce::String::fromUTF8 ("Guardar ajuste"),
+                                                   juce::String::fromUTF8 ("Eleg\xc3\xad un nombre para esta configuraci\xc3\xb3n."),
+                                                   juce::MessageBoxIconType::NoIcon, this);
+        ask->addTextEditor ("name", list.getText());
+        ask->addButton ("Guardar", 1, juce::KeyPress (juce::KeyPress::returnKey));
+        ask->addButton ("Cancelar", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+        juce::Component::SafePointer<UserPresets> safe (this);
+        ask->enterModalState (true, juce::ModalCallbackFunction::create ([safe] (int r)
+        {
+            if (safe == nullptr) return;
+            if (r == 1) safe->save (safe->ask->getTextEditorContents ("name"));
+            safe->ask.reset();
+        }), false);
+    }
+    void resized() override
+    {
+        auto r = getLocalBounds();
+        delB.setBounds (r.removeFromRight (70)); r.removeFromRight (6);
+        saveB.setBounds (r.removeFromRight (80)); r.removeFromRight (6);
+        list.setBounds (r);
+    }
+};
+
 inline void setParam (juce::AudioProcessorValueTreeState& st, const juce::String& id, float v)
 {
     if (auto* p = st.getParameter (id))

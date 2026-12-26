@@ -44,7 +44,7 @@ var ARTISTS = %s;
 var NAMES = %s;
 var UA = %s;
 
-function status(t) { outlet(1, "set", t); }
+function status(t) { outlet(1, ["set"].concat(String(t).split(" "))); }
 
 function text() { lookup(arrayfromargs(arguments).join(" ")); }
 function anything() { lookup(arrayfromargs(messagename, arguments).join(" ")); }

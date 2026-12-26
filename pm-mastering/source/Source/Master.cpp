@@ -484,6 +484,8 @@ public:
         cDyn.okText = juce::CharPointer_UTF8 ("Din\xc3\xa1mica OK"); cDyn.warnText = juce::CharPointer_UTF8 ("Poca din\xc3\xa1mica (PLR < 6)");
         for (auto* c : { &cTP, &cPh, &cDyn }) addAndMakeVisible (*c);
         addAndMakeVisible (meter);
+        userPresets = std::make_unique<UserPresets> (p.st, "Master");
+        addAndMakeVisible (*userPresets);
         setSize (1000, 500);
         startTimerHz (15);
     }
@@ -526,6 +528,7 @@ public:
         cCol = { cComp.getRight() + gap, y2, 210, h2 };
         cLoud = { cCol.getRight() + gap, y2, W - 12 - (cCol.getRight() + gap), h2 };
 
+        userPresets->setBounds (1000 - 12 - 380, 8, 380, 26);
         auto in = [] (juce::Rectangle<int> r) { return r.reduced (12).withTrimmedTop (20); };
         auto r = in (cEst);
         search.setBounds (r.removeFromTop (26)); r.removeFromTop (6);
@@ -593,6 +596,7 @@ private:
     Readout hInt, hTP, rST, rPLR, rCorr, rSpot, rGr, rLim, band[6];
     Chip cTP, cPh, cDyn;
     Meter meter;
+    std::unique_ptr<UserPresets> userPresets;
     juce::Rectangle<int> cEst, cMed, cRef, cTono, cComp, cCol, cLoud;
 };
 
