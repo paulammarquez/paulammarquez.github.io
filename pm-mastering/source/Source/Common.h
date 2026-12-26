@@ -253,7 +253,7 @@ struct UserPresets : juce::Component
     UserPresets (juce::AudioProcessorValueTreeState& s, juce::String k) : st (s), kind (std::move (k))
     {
         list.setTextWhenNothingSelected (juce::String::fromUTF8 ("Mis ajustes\xe2\x80\xa6"));
-        list.setTextWhenNoChoicesAvailable (juce::String::fromUTF8 ("Todav\xc3\xada no guardaste ajustes"));
+        list.setTextWhenNoChoicesAvailable (juce::String::fromUTF8 ("Todav\xc3\xad" "a no guardaste ajustes"));
         list.setTooltip (juce::String::fromUTF8 ("Tus ajustes guardados. Se conservan aunque cierres el programa."));
         list.onChange = [this] { load (list.getText()); };
         saveB.setTooltip (juce::String::fromUTF8 ("Guarda todos los valores actuales con un nombre."));
