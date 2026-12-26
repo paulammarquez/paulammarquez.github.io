@@ -516,11 +516,11 @@ xr = mid - side;
 
 // ---- limitador con lookahead de 3 ms
 la = floor(0.003*sr);
-ca = dbtoa(lceil);
+ca = dbtoa(lceil - 0.6);   // margen interno para que el true peak quede bajo el techo
 dg = dbtoa(limdrive);
 yl = xl*dg;
 yr = xr*dg;
-pk = max(abs(yl), abs(yr));
+pk = max(max(abs(yl), abs(yr)), max(tpk(yl), tpk(yr)));   // detecta también los picos entre muestras
 gt = min(1, ca/max(pk, 0.000000001));
 lrc = 1 - exp(-1/(0.08*sr));
 if (gt < lenv) {
@@ -528,7 +528,7 @@ if (gt < lenv) {
 } else {
 	lenv = lenv + lrc*(gt - lenv);
 }
-lac = 1 - exp(-1/(la*0.3));
+lac = 1 - exp(-1/(la*0.2));
 if (lenv < lsm) {
 	lsm = lsm + lac*(lenv - lsm);
 } else {

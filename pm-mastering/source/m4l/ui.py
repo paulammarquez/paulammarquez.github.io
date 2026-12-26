@@ -24,6 +24,7 @@ def col(c):
 class P:
     def __init__(self):
         self.boxes, self.lines, self.n = [], [], 0
+        self.fix_chips = {}
 
     def add(self, b, pres=None):
         self.n += 1
@@ -158,6 +159,7 @@ class P:
         cm = self.label("● " + off_text, pres, F_SMALL, OKC)
         self.c(src, 0, cmp, 0); self.c(cmp, 0, ch, 0); self.c(ch, 0, sel, 0)
         self.c(sel, 0, m1, 0); self.c(sel, 1, m0, 0); self.c(m1, 0, cm, 0); self.c(m0, 0, cm, 0)
+        self.last_chip = cm
         return cmp
 
     def chip_fix(self, src, cmp_text, on_text, off_text, pres, fix_word, target_js):
@@ -177,6 +179,7 @@ class P:
         self.c(on, 0, btn, 0); self.c(off, 0, btn, 0)
         t = self.obj("t b", 1, 1, ["bang"]); m = self.msg(f"fix {fix_word}")
         self.c(btn, 0, t, 0); self.c(t, 0, m, 0); self.c(m, 0, target_js, 0)
+        self.fix_chips[fix_word] = self.last_chip
         return cmp
 
     def patcher(self, width):
@@ -420,8 +423,8 @@ def build_track():
     p.c(g, 0, m1, 0); p.c(g, 1, m2, 0)
 
     # ---- auto-mezcla (pista)
-    am = p.add({"maxclass": "newobj", "text": "js pm_automix_track", "numinlets": 1, "numoutlets": 3,
-                "outlettype": ["", "", ""], "saved_object_attributes": {"filename": "pm_automix_track", "parameter_enable": 0}})
+    am = p.add({"maxclass": "newobj", "text": "js pm_automix_track", "numinlets": 1, "numoutlets": 4,
+                "outlettype": ["", "", "", ""], "saved_object_attributes": {"filename": "pm_automix_track", "parameter_enable": 0}})
     rc = p.obj("r pm_am_cmd", 0, 1)
     p.c(rc, 0, am, 0)
     p.c(am, 0, g, 0)
@@ -444,6 +447,10 @@ def build_track():
     for key, s_ in (("peak", S[2]), ("corr", S[4])):
         pm = p.obj(f"prepend m {key}", 2, 1)
         p.c(s_, 0, pm, 0); p.c(pm, 0, am, 0)
+    rfb = p.obj("route peak phase lows", 2, 4)
+    p.c(am, 3, rfb, 0)
+    for i, w in enumerate(("peak", "phase", "lows")):
+        p.c(rfb, i, p.fix_chips[w], 0)
 
     user_presets_card(p, 826, tg, "Track")
     pj = [b["box"]["id"] for b in p.boxes if b["box"].get("text", "").startswith("js pm_presets")][0]
@@ -682,8 +689,8 @@ def build_master():
                  "bgcolor": KNOB_BG, "activebgcolor": KNOB_BG, "textcolor": TXT2, "rounded": 4,
                  "annotation": "Vuelve todas las pistas y el master a como estaban antes de la auto-mezcla."},
                 [10, 147, 110, 15])
-    amj = p.add({"maxclass": "newobj", "text": "js pm_automix_master", "numinlets": 1, "numoutlets": 6,
-                 "outlettype": ["", "", "", "", "", ""],
+    amj = p.add({"maxclass": "newobj", "text": "js pm_automix_master", "numinlets": 1, "numoutlets": 7,
+                 "outlettype": ["", "", "", "", "", "", ""],
                  "saved_object_attributes": {"filename": "pm_automix_master", "parameter_enable": 0}})
     tg_ = p.obj("t b", 1, 1, ["bang"]); pc = p.msg("press")
     p.c(go, 0, tg_, 0); p.c(tg_, 0, pc, 0); p.c(pc, 0, amj, 0)
@@ -713,6 +720,10 @@ def build_master():
         pm_ = p.obj(f"prepend {key}", 2, 1); p.c(src, 0, pm_, 0); p.c(pm_, 0, amj, 0)
     sndm = p.obj("s ---pst", 1, 0)
     p.c(amj, 5, sndm, 0)
+    rfm = p.obj("route tp phase dyn", 2, 4)
+    p.c(amj, 6, rfm, 0)
+    for i, w in enumerate(("tp", "phase", "dyn")):
+        p.c(rfm, i, p.fix_chips[w], 0)
 
     # ---- mis ajustes
     user_presets_card(p, 1448, tg, "Master")

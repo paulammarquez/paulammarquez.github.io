@@ -148,11 +148,11 @@ public:
                      eqpres = P ("eqpres"), eqair = P ("eqair"), vint = P ("vint"), cthr = P ("cthr"),
                      cratio = P ("cratio"), cmix = P ("cmix"), cmake = P ("cmake"), sk = P ("satdrive"),
                      satmix = P ("satmix"), width = P ("width"), monob = P ("monob") > 0.5 ? 1 : 0,
-                     monof = P ("monof"), ca = dbToA (P ("lceil")), dg = dbToA (P ("limdrive"));
+                     monof = P ("monof"), ca = dbToA (P ("lceil") - 0.6), dg = dbToA (P ("limdrive"));
         const bool refon = P ("refon") > 0.5, ab = P ("ab") > 0.5;
         const double attc = coef (sr, P ("catt") * 0.001), relc = coef (sr, P ("crel") * 0.001);
         const double vam = std::min (1.0, vint * 4), hs = dbToA (-66) * vint;
-        const double lrc = coef (sr, 0.08), lac = 1 - std::exp (-1.0 / (la * 0.3));
+        const double lrc = coef (sr, 0.08), lac = 1 - std::exp (-1.0 / (la * 0.2));
         const double cc = coef (sr, 0.3), bc = coef (sr, 2.0);
         if (resetRequest.exchange (false)) { isum = 0; icnt = 0; integ = -70; tpmax = 0; }
 
@@ -209,7 +209,7 @@ public:
 
             // limiter
             const double yl = xl * dg, yr = xr * dg;
-            const double pk = std::max (std::abs (yl), std::abs (yr));
+            const double pk = std::max (std::max (std::abs (yl), std::abs (yr)), std::max (tp (yl, lim3L), tp (yr, lim3R)));
             const double gt = std::min (1.0, ca / std::max (pk, 1e-9));
             lenv = gt < lenv ? gt : lenv + lrc * (gt - lenv);
             lsm = lenv < lsm ? lsm + lac * (lenv - lsm) : lenv;
@@ -290,7 +290,7 @@ private:
     Biquad hpL, hpR, loL, loR, lmL, lmR, prL, prR, aiL, aiR, vlL, vlR, mb;
     Biquad k1a, k1b, k1c, k1d, k2a, k2b, k2c, k2d, bm[6], br[6];
     Ring dlL, dlR, dst, dmo, drs;
-    TP3 tl3, tr3;
+    TP3 tl3, tr3, lim3L, lim3R;
     juce::Random rnd;
     double cenv = 0, lenv = 1, lsm = 1, sst = 0, smo = 0, srs = 0, stL = -70, refST = -70;
     double isum = 0, icnt = 0, integ = -70, tpmax = 0, mll = 0, mrr = 0, mlr = 0, absm = 0;

@@ -22,7 +22,7 @@ def track_js(presets, keys):
     return """// PM Mastering Track — auto-mezcla: escucha, analiza y ajusta esta pista
 autowatch = 0;
 inlets = 1;
-outlets = 3;   // 0: al gen~ (learn) · 1: parámetros "clave valor" · 2: estado (comentario)
+outlets = 4;   // 0: al gen~ (learn) · 1: parámetros "clave valor" · 2: estado · 3: feedback en el aviso
 
 var PRESETS = %s;
 var CATS = %s;
@@ -117,20 +117,32 @@ function undo() {
 }
 
 // ---- arreglos de un clic desde el diagnóstico
+var fbTask = null, fbWhat = "", fbText = "";
+function chipSay() { outlet(3, fbWhat, "textcolor", 0.55, 0.85, 0.64, 1.); outlet(3, [fbWhat, "set"].concat(fbText.split(" "))); }
+function feedback(what, text) {
+    fbWhat = what; fbText = "● " + text;
+    chipSay();
+    if (!fbTask) fbTask = new Task(chipSay, this);
+    fbTask.schedule(700);   // de nuevo, después de que el aviso se actualice solo
+}
+
 function fix(what) {
     if (what == "peak") {
         if (m.peak === undefined || m.peak <= -0.3) { status("Los picos están bien: no hace falta corregir."); return; }
         var g = clip((cur.gain || 0) - (m.peak + 6), -24, 24);
         outlet(1, "gain", Math.round(g * 10) / 10);
         status("✓ Bajé Gain a " + fmt(g) + " dB para dejar los picos cerca de -6 dBFS.");
+        feedback("peak", "Corregido: Gain " + fmt(g) + " dB");
     } else if (what == "phase") {
         if (m.corr === undefined || m.corr >= -0.05) { status("La fase está bien: no hace falta corregir."); return; }
         var w = m.corr < -0.5 ? 0 : Math.min(cur.width === undefined ? 1 : cur.width, 0.6);
         outlet(1, "width", w);
+        feedback("phase", "Corregido: Ancho " + w);
         status("✓ Reduje el Ancho a " + w + " para que los canales izquierdo y derecho no se cancelen." + (w == 0 ? " La pista quedó en mono." : ""));
     } else if (what == "lows") {
         outlet(1, "monolow", 1);
         status("✓ Activé Bajos mono: lo que está debajo de 120 Hz ahora suena en mono.");
+        feedback("lows", "Corregido: Bajos en mono");
     }
 }
 """ % (json.dumps(table), json.dumps(CATS), json.dumps(TARGET), json.dumps(IDEAL), json.dumps(COMP),
@@ -140,7 +152,7 @@ function fix(what) {
 MASTER_JS = """// PM Mastering — auto-mezcla: coordina todas las pistas y ajusta el master
 autowatch = 0;
 inlets = 1;
-outlets = 6;   // 0: estado · 1: botón · 2: barra 0-1 · 3: Empuje del limitador · 4: reset de medición · 5: parámetros "clave valor"
+outlets = 7;   // 0: estado · 1: botón · 2: barra 0-1 · 3: Empuje · 4: reset de medición · 5: parámetros · 6: feedback en el aviso
 
 var state = "idle", t0 = 0, tm0 = 0, hellos = 0, dones = 0;
 var integ = -70, st = -70, target = -14, lim = 0, prevLim = null, pass2 = false;
@@ -240,25 +252,62 @@ function finish() {
     }
 }
 
+var fbTask = null, fbWhat = "", fbText = "";
+function chipSay() { outlet(6, fbWhat, "textcolor", 0.55, 0.85, 0.64, 1.); outlet(6, [fbWhat, "set"].concat(fbText.split(" "))); }
+function feedback(what, text) {
+    fbWhat = what; fbText = "● " + text;
+    chipSay();
+    if (!fbTask) fbTask = new Task(chipSay, this);
+    fbTask.schedule(700);
+}
+function r1(v) { return Math.round(v * 10) / 10; }
+var chkTask = null, chkWhat = "";
+function recheck() {
+    var still = (chkWhat == "tp" && tp > ceil + 0.05) || (chkWhat == "phase" && corr < -0.05) || (chkWhat == "dyn" && plr < 6);
+    if (still) {
+        outlet(6, chkWhat, "textcolor", 1., 0.72, 0.36, 1.);
+        outlet(6, [chkWhat, "set"].concat("● Sigue: tocá Arreglar otra vez".split(" ")));
+    }
+}
+function scheduleCheck(w) { chkWhat = w; if (!chkTask) chkTask = new Task(recheck, this); chkTask.schedule(4000); }
+
 function fix(what) {
-    if (state == "listen" || state == "master") return;
+    if (state == "listen" || state == "master") { status("Esperá a que termine la auto-mezcla para usar Arreglar."); return; }
     if (what == "tp") {
-        if (tp <= ceil + 0.05) { status("El true peak está bien: no hace falta corregir."); return; }
-        var d = Math.min(lim, tp - ceil + 0.5);
-        outlet(3, clip(lim - d, 0, 24));
+        if (tp <= ceil + 0.05) { feedback("tp", "True peak OK: nada que corregir"); return; }
+        var need = tp - ceil + 0.5;
+        if (lim >= need) {
+            outlet(3, clip(lim - need, 0, 24));
+            feedback("tp", "Corregido: Empuje -" + r1(need) + " dB");
+            status("✓ Bajé el Empuje " + r1(need) + " dB y reinicié la medición. Reproducí de nuevo para comprobar el true peak.");
+        } else {
+            var nc = clip(ceil - need, -6, 0);
+            outlet(5, "lceil", r1(nc));
+            feedback("tp", "Corregido: Techo " + r1(nc) + " dB");
+            status("✓ Bajé el Techo a " + r1(nc) + " dBTP y reinicié la medición. Reproducí de nuevo para comprobar el true peak.");
+        }
         outlet(4, "bang");
-        status("✓ Bajé el Empuje " + (Math.round(d * 10) / 10) + " dB y reinicié la medición. Reproducí de nuevo para comprobar el true peak.");
+        scheduleCheck("tp");
     } else if (what == "phase") {
-        if (corr >= -0.05) { status("La fase está bien: no hace falta corregir."); return; }
+        if (corr >= -0.05) { feedback("phase", "Fase OK: nada que corregir"); return; }
         var w = Math.max(0, Math.round((Math.min(width, 1) - 0.25) * 100) / 100);
         outlet(5, "width", w);
+        feedback("phase", "Corregido: Ancho " + w);
+        scheduleCheck("phase");
         status("✓ Reduje el Ancho estéreo a " + w + ". Si sigue en ámbar, revisá la pista que tiene la fase invertida.");
     } else if (what == "dyn") {
-        if (plr >= 6) { status("La dinámica está bien: no hace falta corregir."); return; }
-        var d2 = Math.min(lim, Math.max(1, 7 - plr));
+        if (plr >= 6) { feedback("dyn", "Dinámica OK: nada que corregir"); return; }
+        if (lim < 0.5) {
+            feedback("dyn", "Bajá Mezcla o Ratio del compresor");
+            status("La falta de dinámica no viene del limitador (Empuje en 0): bajá la Mezcla o el Ratio del compresor.");
+            return;
+        }
+        var d2 = Math.min(lim, Math.max(2, (7 - plr) * 1.5));
         outlet(3, clip(lim - d2, 0, 24));
         outlet(4, "bang");
-        status("✓ Bajé el Empuje " + (Math.round(d2 * 10) / 10) + " dB para recuperar dinámica. Reproducí de nuevo para medir.");
+        feedback("dyn", "Corregido: Empuje -" + r1(d2) + " dB");
+        scheduleCheck("dyn");
+        status("✓ Bajé el Empuje " + r1(d2) + " dB para recuperar dinámica. Reproducí de nuevo para medir.");
     }
 }
 
