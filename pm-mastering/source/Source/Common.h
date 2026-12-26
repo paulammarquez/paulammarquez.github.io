@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cmath>
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -53,6 +55,8 @@ inline Co bandPassCo (double sr, double f, double q)
     return { al / n, 0.0, (-al) / n, (-2 * cw) / n, (1 - al) / n };
 }
 
+inline double safeIn (double x) { return std::isfinite (x) ? std::clamp (x, -16.0, 16.0) : 0.0; }
+
 struct Biquad
 {
     Co c { 1, 0, 0, 0, 0 };
@@ -61,7 +65,9 @@ struct Biquad
     inline double process (double x)
     {
         double y = c[0] * x + c[1] * x1 + c[2] * x2 - c[3] * y1 - c[4] * y2;
-        if (std::abs (y) < 1e-20) y = 0;
+        if (! std::isfinite (y)) { x1 = x2 = y1 = y2 = 0; y = 0; x = 0; }
+        else if (std::abs (y) < 1e-20) y = 0;
+        else y = std::clamp (y, -64.0, 64.0);
         x2 = x1; x1 = x; y2 = y1; y1 = y;
         return y;
     }

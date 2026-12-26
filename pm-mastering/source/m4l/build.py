@@ -5,7 +5,8 @@ FUNCS = r"""
 bq(x, b0, b1, b2, a1, a2) {
 	History x1(0), x2(0), y1(0), y2(0);
 	y = b0*x + b1*x1 + b2*x2 - a1*y1 - a2*y2;
-	y = fixdenorm(y);
+	y = fixdenorm(fixnan(y));
+	y = clamp(y, -64, 64);
 	x2 = x1;
 	x1 = x;
 	y2 = y1;
@@ -114,7 +115,7 @@ def track_code():
 dcb(x) {
 	History px(0), py(0);
 	y = x - px + 0.9995*py;
-	y = fixdenorm(y);
+	y = fixdenorm(fixnan(y));
 	px = x;
 	py = y;
 	return y;
@@ -148,8 +149,8 @@ Delay erR(8192);
 
 sr = samplerate;
 """ + F.block() + r"""
-inL = in1;
-inR = in2;
+inL = clamp(fixnan(in1), -16, 16);
+inR = clamp(fixnan(in2), -16, 16);
 
 // ---- ganancia automatica + analisis para la auto-mezcla (mientras learn = 1)
 amid = (inL + inR)*0.5;
@@ -345,8 +346,8 @@ if (lmE + lsE > 0.000000001) {
 	lsratio = 10*log10(max(lsE, 0.000000000001)/max(lmE, 0.000000000001));
 }
 
-out1 = ol;
-out2 = outr;
+out1 = fixnan(ol);
+out2 = fixnan(outr);
 out3 = max(atodb(max(ph, 0.0000001)), -70);
 out4 = max(10*log10(max(msq, 0.00000001)), -70);
 out5 = corr;
@@ -458,8 +459,8 @@ Delay drs(600000);
 sr = samplerate;
 """ + F.block() + r"""
 ig = dbtoa(ingain);
-xl = in1*ig;
-xr = in2*ig;
+xl = clamp(fixnan(in1), -16, 16)*ig;
+xr = clamp(fixnan(in2), -16, 16)*ig;
 
 // ---- limpieza de subgraves + EQ
 xl = bq(xl, """ + c("HP") + r""");
@@ -622,8 +623,8 @@ if (act > 0.5 && refST > -60 && stL > -60) {
 absm = absm + 0.002*((ab > 0.5)*act - absm);
 mg = dbtoa(mdb);
 
-out1 = mix(ol, refL*mg, absm);
-out2 = mix(outr, refR*mg, absm);
+out1 = fixnan(mix(ol, refL*mg, absm));
+out2 = fixnan(mix(outr, refR*mg, absm));
 out3 = stL;
 out4 = integ;
 out5 = tpdb;

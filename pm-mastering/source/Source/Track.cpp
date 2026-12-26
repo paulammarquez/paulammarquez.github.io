@@ -139,7 +139,7 @@ public:
             }
             tick = (tick + 1) % 32;
 
-            const double inL = L[i], inR = R[i];
+            const double inL = safeIn (L[i]), inR = safeIn (R[i]);
             if (learn)
             {
                 const double en = (inL * inL + inR * inR) * 0.5;
@@ -209,7 +209,7 @@ public:
             xr = dhR.process (xr) * dlev + rr * depth * 0.35;
 
             const double ol = xl * gl, outr = xr * gr;
-            L[i] = (float) ol; R[i] = (float) outr;
+            L[i] = (float) safeIn (ol); R[i] = (float) safeIn (outr);
 
             // medidores
             const double pk = std::max (std::abs (ol), std::abs (outr));

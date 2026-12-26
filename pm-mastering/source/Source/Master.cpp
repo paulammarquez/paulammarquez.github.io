@@ -179,7 +179,7 @@ public:
             }
             tick = (tick + 1) % 32;
 
-            double xl = L[i] * ig, xr = R[i] * ig;
+            double xl = safeIn (L[i]) * ig, xr = safeIn (R[i]) * ig;
             xl = aiL.process (prL.process (lmL.process (loL.process (hpL.process (xl)))));
             xr = aiR.process (prR.process (lmR.process (loR.process (hpR.process (xr)))));
 
@@ -259,8 +259,8 @@ public:
             if (act > 0.5 && refST > -60 && stL > -60) mdb = juce::jlimit (-24.0, 24.0, stL - refST);
             absm += 0.002 * ((ab ? 1.0 : 0.0) * act - absm);
             const double mg = dbToA (mdb);
-            L[i] = (float) mixd (ol, refL * mg, absm);
-            R[i] = (float) mixd (outr, refR * mg, absm);
+            L[i] = (float) safeIn (mixd (ol, refL * mg, absm));
+            R[i] = (float) safeIn (mixd (outr, refR * mg, absm));
             pkL = std::max (pkL * 0.9995, std::abs ((double) L[i])); pkR = std::max (pkR * 0.9995, std::abs ((double) R[i]));
             actLast = act;
         }
