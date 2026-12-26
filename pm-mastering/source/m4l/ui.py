@@ -320,7 +320,7 @@ def build_track():
     names = [t[0] for t in TRACK_PRESETS]
     mn = p.menu("instrumento", "Instrumento", "Instr", names, [10, 22, 128, 18],
                 "Elegí qué hay en esta pista. El texto de abajo explica el preset; tocá Aplicar para cargarlo.")
-    tip = p.label(TRACK_PRESETS[0][1], [10, 44, 128, 76], F_SMALL, TXT2)
+    tip = p.label(TRACK_PRESETS[0][1], [10, 44, 128, 88], F_SMALL, TXT2)
     ap = p.text("aplicar", "Aplicar preset", "Aplicar", "Aplicar", "Aplicar", [10, 136, 128, 20], mode=0,
                 info="Carga los valores del preset elegido. No cambia la ganancia ni el paneo.", primary=True)
     preset_block(p, mn, ap, TRACK_PRESETS, TP_KEYS, tip, 1)
@@ -642,16 +642,16 @@ def build_master():
     # ---- auto-mezcla (master)
     p.card(4, 190, "✦ AUTO-MEZCLA")
     amst = p.label("1 · Poné PM Mastering Track en cada pista y elegí su instrumento. 2 · Reproducí el estribillo y tocá Empezar.",
-                   [10, 21, 178, 68], F_SMALL, TXT)
+                   [10, 21, 178, 69], F_SMALL, TXT)
     bar = p.add({"maxclass": "panel", "numinlets": 1, "numoutlets": 0, "bgcolor": ACCENT, "rounded": 3,
                  "border": 0, "ignoreclick": 1}, [10, 92, 1, 6])
     go = p.add({"maxclass": "live.text", "mode": 0, "text": "▶  Empezar a escuchar", "texton": "▶  Empezar a escuchar",
                 "fontsize": 10.0, "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "parameter_enable": 0,
                 "bgcolor": ACCENT_DIM, "activebgcolor": ACCENT_DIM, "bgoncolor": ACCENT, "activebgoncolor": ACCENT,
                 "textcolor": TXT, "textoncolor": DARK, "activetextoncolor": DARK, "rounded": 5,
-                "annotation": "Clic 1: empieza a escuchar todas las pistas (reproducí el estribillo). Clic 2: ajusta todas las pistas y el master."},
+                "annotation": "Dale play al estribillo y tocá: escucha todas las pistas durante 20 segundos y después ajusta pistas y master. Mientras escucha, el botón sirve para cancelar."},
                [10, 102, 178, 28])
-    p.label("Clic 1: escucha · Clic 2: ajusta todo", [10, 133, 178, 12], 7.5)
+    p.label("Un clic: escucha 20 s y ajusta todo", [10, 133, 178, 12], 7.5)
     und = p.add({"maxclass": "live.text", "mode": 0, "text": "Deshacer auto-mezcla", "texton": "Deshacer auto-mezcla",
                  "fontsize": 8.0, "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "parameter_enable": 0,
                  "bgcolor": KNOB_BG, "activebgcolor": KNOB_BG, "textcolor": TXT2, "rounded": 4,

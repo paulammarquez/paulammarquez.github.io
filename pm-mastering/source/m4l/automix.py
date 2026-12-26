@@ -123,8 +123,9 @@ outlets = 5;   // 0: estado · 1: botón (set) · 2: barra de progreso 0-1 · 3:
 
 var state = "idle", t0 = 0, tm0 = 0, hellos = 0, dones = 0;
 var integ = -70, st = -70, target = -14, lim = 0, prevLim = null, pass2 = false;
-var IDLE = "1 · Poné PM Mastering Track en cada pista y elegí su instrumento. 2 · Reproducí el estribillo y tocá Empezar.";
-var T_GO = "▶  Empezar a escuchar", T_STOP = "■  Listo, ajustar mezcla", T_WAIT = "Ajustando…";
+var IDLE = "1 · Poné PM Mastering Track en cada pista y elegí su instrumento. 2 · Dale play al estribillo y tocá Empezar: escucha 20 segundos y ajusta todo solo.";
+var T_GO = "▶  Empezar a escuchar", T_STOP = "■  Cancelar", T_WAIT = "Ajustando…";
+var LISTEN_S = 20;
 var task = new Task(tick, this);
 task.interval = 250;
 
@@ -149,40 +150,40 @@ function anything() {
 
 function press() {
     if (state == "master") return;
-    if (state != "listen") {
-        state = "listen"; hellos = 0; dones = 0; t0 = now();
-        label(T_STOP);
-        messnamed("pm_am_cmd", "start");
-        task.repeat();
-        tick();
+    if (state == "listen") {
+        messnamed("pm_am_cmd", "cancel");
+        task.cancel(); state = "idle"; label(T_GO); outlet(2, 0);
+        status("Escucha cancelada: no se cambió nada. Cuando quieras, dale play al estribillo y tocá Empezar.");
         return;
     }
-    var el = (now() - t0) / 1000;
-    if (el < 5) {
-        status("● Escuchando · " + Math.floor(el) + " s · Dejalo sonar unos segundos más: mínimo 5 s, ideal 20 s.");
-        return;
-    }
+    state = "listen"; hellos = 0; dones = 0; t0 = now();
+    label(T_STOP);
+    messnamed("pm_am_cmd", "start");
+    task.repeat();
+    tick();
+}
+
+function beginMaster() {
     messnamed("pm_am_cmd", "stop");
     state = "master"; tm0 = now(); prevLim = lim; pass2 = false;
     label(T_WAIT);
     outlet(4, "bang");
-    tick();
 }
 
 function tick() {
     if (state == "listen") {
-        var el = (now() - t0) / 1000, s = Math.floor(el);
-        outlet(2, clip(el / 20, 0, 1));
+        var el = (now() - t0) / 1000, s = Math.min(LISTEN_S, Math.floor(el));
+        outlet(2, clip(el / LISTEN_S, 0, 1));
         if (el > 1.5 && hellos == 0) {
             messnamed("pm_am_cmd", "cancel");
             task.cancel(); state = "idle"; label(T_GO); outlet(2, 0);
             status("(!) No encontré pistas con PM Mastering Track. Agregalo en cada pista y volvé a tocar Empezar.");
             return;
         }
-        var head = "● Escuchando · " + s + " s · " + hellos + (hellos == 1 ? " pista" : " pistas") + " ";
-        if (el < 10) status(head + "Dejá sonar el estribillo. A los 10 s ya podés tocar Listo; ideal 20 s.");
-        else if (el < 20) status(head + "✓ Ya podés tocar «Listo, ajustar». Si esperás hasta 20 s, mejor.");
-        else status(head + "✓ Listo para ajustar: tocá «Listo, ajustar».");
+        status("● Escuchando · " + s + " de " + LISTEN_S + " s · " + hellos + (hellos == 1 ? " pista" : " pistas") +
+               ". Dejá sonar el estribillo sin parar la reproducción. Al terminar ajusta todo solo.");
+        if (el >= LISTEN_S) { beginMaster(); tick(); }
+        return;
     } else if (state == "master") {
         var e2 = (now() - tm0) / 1000, total = 13;
         outlet(2, clip(e2 / total, 0, 1));
