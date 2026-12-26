@@ -92,6 +92,8 @@ function decide() {
     if ((cat == "vocal" || cat == "coros") && m.sib !== undefined)
         v.deess = clip(0.25 + 0.08 * (m.sib - REF.sib), 0.1, 0.8);
     if (m.ls !== undefined && m.ls > -15) v.monolow = 1;
+    var EST = { vocal: 0.55, coros: 0.45, guitar: 0.3, bass: 0.4, drums: 0, pad: 0.2, keys: 0.3, fx: 0.2, other: 0.3 };
+    v.estab = EST[cat];
     var gain = clip(TARGET[cat] - m.rms, -24, 24);
     v.gain = gain;
     for (var p in v) outlet(1, p, Math.round(v[p] * 100) / 100);
@@ -100,6 +102,7 @@ function decide() {
     for (var i = 0; i < keys.length; i++)
         if (Math.abs(v[keys[i]] - base[keys[i]]) >= 0.3) parts.push(LABEL[keys[i]] + " " + fmt(v[keys[i]]));
     parts.push("Comp " + Math.round(v.comp * 100) / 100);
+    if (v.estab > 0) parts.push("Estabilizar " + v.estab);
     if (cat == "vocal" || cat == "coros") parts.push("De-ess " + Math.round(v.deess * 100) / 100);
     var warn = roleIdx == 0 ? " · Elegí el instrumento en el preset para un ajuste más fino." : "";
     status("✓ Auto-mezcla: " + parts.join(" · ") + warn);
@@ -112,6 +115,24 @@ function undo() {
     before = null;
     status("Auto-mezcla deshecha en esta pista.");
 }
+
+// ---- arreglos de un clic desde el diagnóstico
+function fix(what) {
+    if (what == "peak") {
+        if (m.peak === undefined || m.peak <= -0.3) { status("Los picos están bien: no hace falta corregir."); return; }
+        var g = clip((cur.gain || 0) - (m.peak + 6), -24, 24);
+        outlet(1, "gain", Math.round(g * 10) / 10);
+        status("✓ Bajé Gain a " + fmt(g) + " dB para dejar los picos cerca de -6 dBFS.");
+    } else if (what == "phase") {
+        if (m.corr === undefined || m.corr >= -0.05) { status("La fase está bien: no hace falta corregir."); return; }
+        var w = m.corr < -0.5 ? 0 : Math.min(cur.width === undefined ? 1 : cur.width, 0.6);
+        outlet(1, "width", w);
+        status("✓ Reduje el Ancho a " + w + " para que los canales izquierdo y derecho no se cancelen." + (w == 0 ? " La pista quedó en mono." : ""));
+    } else if (what == "lows") {
+        outlet(1, "monolow", 1);
+        status("✓ Activé Bajos mono: lo que está debajo de 120 Hz ahora suena en mono.");
+    }
+}
 """ % (json.dumps(table), json.dumps(CATS), json.dumps(TARGET), json.dumps(IDEAL), json.dumps(COMP),
        json.dumps(REF))
 
@@ -119,10 +140,11 @@ function undo() {
 MASTER_JS = """// PM Mastering — auto-mezcla: coordina todas las pistas y ajusta el master
 autowatch = 0;
 inlets = 1;
-outlets = 5;   // 0: estado · 1: botón (set) · 2: barra de progreso 0-1 · 3: Empuje del limitador · 4: reset de medición
+outlets = 6;   // 0: estado · 1: botón · 2: barra 0-1 · 3: Empuje del limitador · 4: reset de medición · 5: parámetros "clave valor"
 
 var state = "idle", t0 = 0, tm0 = 0, hellos = 0, dones = 0;
 var integ = -70, st = -70, target = -14, lim = 0, prevLim = null, pass2 = false;
+var tp = -70, plr = 20, corr = 1, width = 1, ceil = -1;
 var IDLE = "1 · Poné PM Mastering Track en cada pista y elegí su instrumento. 2 · Dale play al estribillo y tocá Empezar: escucha 20 segundos y ajusta todo solo.";
 var T_GO = "▶  Empezar a escuchar", T_STOP = "■  Cancelar", T_WAIT = "Ajustando…";
 var LISTEN_S = 20;
@@ -140,6 +162,11 @@ function anything() {
     var a = arrayfromargs(arguments);
     if (messagename == "integ") integ = a[0];
     else if (messagename == "st") st = a[0];
+    else if (messagename == "tp") tp = a[0];
+    else if (messagename == "plr") plr = a[0];
+    else if (messagename == "corr") corr = a[0];
+    else if (messagename == "width") width = a[0];
+    else if (messagename == "ceil") ceil = a[0];
     else if (messagename == "target") target = a[0];
     else if (messagename == "lim") lim = a[0];
     else if (messagename == "rep") {
@@ -210,6 +237,28 @@ function finish() {
         status("✓ Listo: " + tracks + " y master llevado a " + target + " LUFS. Escuchá y retocá a gusto. ¿No te convence? Deshacer.");
     } else {
         status("✓ " + tracks + ". El master no se ajustó porque no había sonido: reproducí la parte más fuerte y tocá «Llevar al objetivo».");
+    }
+}
+
+function fix(what) {
+    if (state == "listen" || state == "master") return;
+    if (what == "tp") {
+        if (tp <= ceil + 0.05) { status("El true peak está bien: no hace falta corregir."); return; }
+        var d = Math.min(lim, tp - ceil + 0.5);
+        outlet(3, clip(lim - d, 0, 24));
+        outlet(4, "bang");
+        status("✓ Bajé el Empuje " + (Math.round(d * 10) / 10) + " dB y reinicié la medición. Reproducí de nuevo para comprobar el true peak.");
+    } else if (what == "phase") {
+        if (corr >= -0.05) { status("La fase está bien: no hace falta corregir."); return; }
+        var w = Math.max(0, Math.round((Math.min(width, 1) - 0.25) * 100) / 100);
+        outlet(5, "width", w);
+        status("✓ Reduje el Ancho estéreo a " + w + ". Si sigue en ámbar, revisá la pista que tiene la fase invertida.");
+    } else if (what == "dyn") {
+        if (plr >= 6) { status("La dinámica está bien: no hace falta corregir."); return; }
+        var d2 = Math.min(lim, Math.max(1, 7 - plr));
+        outlet(3, clip(lim - d2, 0, 24));
+        outlet(4, "bang");
+        status("✓ Bajé el Empuje " + (Math.round(d2 * 10) / 10) + " dB para recuperar dinámica. Reproducí de nuevo para medir.");
     }
 }
 

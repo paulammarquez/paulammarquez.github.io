@@ -160,6 +160,25 @@ class P:
         self.c(sel, 0, m1, 0); self.c(sel, 1, m0, 0); self.c(m1, 0, cm, 0); self.c(m0, 0, cm, 0)
         return cmp
 
+    def chip_fix(self, src, cmp_text, on_text, off_text, pres, fix_word, target_js):
+        """Chip + botón «Arreglar» que manda 'fix <palabra>' al script."""
+        x, y, w, h = pres
+        cmp = self.chip(src, cmp_text, on_text, off_text, [x, y, w - 50, h])
+        btn = self.add({"maxclass": "live.text", "mode": 0, "text": "Arreglar", "texton": "Arreglar",
+                        "fontsize": 7.5, "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""],
+                        "parameter_enable": 0, "bgcolor": KNOB_BG, "activebgcolor": KNOB_BG,
+                        "textcolor": TXT2, "activetextcolor": TXT2, "rounded": 3,
+                        "annotation": "Corrige este aviso con un clic."}, [x + w - 46, y, 46, h])
+        ch = self.obj("change", 1, 3, ["", "int", "int"])
+        sel = self.obj("sel 1 0", 3, 3, ["bang", "bang", ""])
+        on = self.msg(f"bgcolor {col(ACCENT)}, activebgcolor {col(ACCENT)}, textcolor {col(DARK)}, activetextcolor {col(DARK)}, textoncolor {col(DARK)}, activetextoncolor {col(DARK)}")
+        off = self.msg(f"bgcolor {col(KNOB_BG)}, activebgcolor {col(KNOB_BG)}, textcolor {col(TXT2)}, activetextcolor {col(TXT2)}, textoncolor {col(TXT2)}, activetextoncolor {col(TXT2)}")
+        self.c(cmp, 0, ch, 0); self.c(ch, 0, sel, 0); self.c(sel, 0, on, 0); self.c(sel, 1, off, 0)
+        self.c(on, 0, btn, 0); self.c(off, 0, btn, 0)
+        t = self.obj("t b", 1, 1, ["bang"]); m = self.msg(f"fix {fix_word}")
+        self.c(btn, 0, t, 0); self.c(t, 0, m, 0); self.c(m, 0, target_js, 0)
+        return cmp
+
     def patcher(self, width):
         panels = [b for b in self.boxes if b["box"]["maxclass"] == "panel"]
         others = [b for b in self.boxes if b["box"]["maxclass"] != "panel"]
@@ -263,27 +282,27 @@ def user_presets_card(p, x, tg, kind):
 
 
 # ================================================================ TRACK
-# name, tip, hpf, mud, pres, air, comp, deess, sat, width, depth, monolow, vint
+# name, tip, hpf, mud, pres, air, comp, deess, sat, width, depth, monolow, vint, estab
 TRACK_PRESETS = [
-    ("Neutro", "Sin cambios: punto de partida limpio.", 20, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
-    ("Voz principal", "Voz al frente: limpia graves y suma presencia y aire.", 90, -2, 2, 2.5, 0.45, 0.4, 0.15, 1, 0, 1, 0),
-    ("Coros / voces dobles", "Coros más anchos y atrás que la voz principal.", 150, -3, 1, 3, 0.5, 0.5, 0.1, 1.4, 0.35, 1, 0),
-    ("Guitarra", "Despeja el barro para dejar lugar a la voz.", 100, -2.5, 1.5, 1, 0.25, 0, 0.1, 1.2, 0.15, 1, 0),
-    ("Bajo", "Mono y firme; un poco de saturación para que se escuche en parlantes chicos.", 30, -1.5, 1, -2, 0.5, 0, 0.25, 0, 0, 1, 0),
-    ("Bateria / bombo", "Pegada y control de medios-graves.", 30, -3, 1.5, 1.5, 0.35, 0, 0.15, 1, 0, 1, 0),
-    ("Synth / pad", "Ancho y de fondo para envolver sin tapar.", 120, -2, 0, 1, 0.2, 0, 0.05, 1.5, 0.4, 1, 0),
-    ("Piano / teclas", "Natural con un poco de aire.", 60, -1.5, 0.5, 1, 0.25, 0, 0, 1.1, 0.1, 1, 0),
-    ("FX / ambiente", "Muy ancho y lejano.", 200, -2, -1, 1, 0.1, 0, 0, 1.6, 0.6, 1, 0),
+    ("Neutro", "Sin cambios: punto de partida limpio.", 20, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0),
+    ("Voz principal", "Voz al frente: limpia graves y suma presencia y aire.", 90, -2, 2, 2.5, 0.45, 0.4, 0.15, 1, 0, 1, 0, 0.5),
+    ("Coros / voces dobles", "Coros más anchos y atrás que la voz principal.", 150, -3, 1, 3, 0.5, 0.5, 0.1, 1.4, 0.35, 1, 0, 0.4),
+    ("Guitarra", "Despeja el barro para dejar lugar a la voz.", 100, -2.5, 1.5, 1, 0.25, 0, 0.1, 1.2, 0.15, 1, 0, 0.3),
+    ("Bajo", "Mono y firme; un poco de saturación para que se escuche en parlantes chicos.", 30, -1.5, 1, -2, 0.5, 0, 0.25, 0, 0, 1, 0, 0.4),
+    ("Bateria / bombo", "Pegada y control de medios-graves.", 30, -3, 1.5, 1.5, 0.35, 0, 0.15, 1, 0, 1, 0, 0),
+    ("Synth / pad", "Ancho y de fondo para envolver sin tapar.", 120, -2, 0, 1, 0.2, 0, 0.05, 1.5, 0.4, 1, 0, 0.2),
+    ("Piano / teclas", "Natural con un poco de aire.", 60, -1.5, 0.5, 1, 0.25, 0, 0, 1.1, 0.1, 1, 0, 0.3),
+    ("FX / ambiente", "Muy ancho y lejano.", 200, -2, -1, 1, 0.1, 0, 0, 1.6, 0.6, 1, 0, 0.2),
     # --- artistas
-    ("Voz · Hayley Williams", "Pulida y al frente con aire. Dobles y armonías en otras pistas con preset Coros.", 100, -2, 2.5, 3, 0.55, 0.45, 0.2, 1, 0.05, 1, 0),
-    ("Voz · Phoebe Bridgers", "Íntima y cercana. Doblala en otra pista y usá un reverb corto y oscuro.", 80, -2.5, 1, 1.5, 0.4, 0.35, 0.1, 1, 0, 1, 0.05),
-    ("Voz · Jessica Pratt", "Susurrada y cálida con agudos de cinta. Reverb largo y suave en un send.", 120, -1, -1, -2, 0.3, 0.2, 0.4, 1, 0.45, 1, 0.5),
-    ("Voz · Elizabeth Fraser", "Etérea (Cocteau Twins): muy aireada y algo lejana. Delay + reverb largos en sends.", 150, -3, 1, 3.5, 0.5, 0.5, 0.1, 1.3, 0.4, 1, 0),
-    ("Guitarra · Cocteau Twins", "Muy ancha y brillante. Poné chorus y delays en cascada antes del device.", 120, -3, 0.5, 2, 0.2, 0, 0.15, 1.7, 0.5, 1, 0),
-    ("Voz · Beth Gibbons", "Oscura y vintage (Portishead): agudos apagados y saturada.", 150, -1, 1.5, -2, 0.6, 0.3, 0.45, 0.9, 0.25, 1, 0.5),
-    ("Beat · Portishead", "Batería sampleada y polvorienta: comprimida, saturada y sin brillo.", 40, -2, 0, -4, 0.6, 0, 0.6, 1, 0, 1, 0.6),
+    ("Voz · Hayley Williams", "Pulida y al frente con aire. Dobles y armonías en otras pistas con preset Coros.", 100, -2, 2.5, 3, 0.55, 0.45, 0.2, 1, 0.05, 1, 0, 0.5),
+    ("Voz · Phoebe Bridgers", "Íntima y cercana. Doblala en otra pista y usá un reverb corto y oscuro.", 80, -2.5, 1, 1.5, 0.4, 0.35, 0.1, 1, 0, 1, 0.05, 0.5),
+    ("Voz · Jessica Pratt", "Susurrada y cálida con agudos de cinta. Reverb largo y suave en un send.", 120, -1, -1, -2, 0.3, 0.2, 0.4, 1, 0.45, 1, 0.5, 0.4),
+    ("Voz · Elizabeth Fraser", "Etérea (Cocteau Twins): muy aireada y algo lejana. Delay + reverb largos en sends.", 150, -3, 1, 3.5, 0.5, 0.5, 0.1, 1.3, 0.4, 1, 0, 0.5),
+    ("Guitarra · Cocteau Twins", "Muy ancha y brillante. Poné chorus y delays en cascada antes del device.", 120, -3, 0.5, 2, 0.2, 0, 0.15, 1.7, 0.5, 1, 0, 0.3),
+    ("Voz · Beth Gibbons", "Oscura y vintage (Portishead): agudos apagados y saturada.", 150, -1, 1.5, -2, 0.6, 0.3, 0.45, 0.9, 0.25, 1, 0.5, 0.5),
+    ("Beat · Portishead", "Batería sampleada y polvorienta: comprimida, saturada y sin brillo.", 40, -2, 0, -4, 0.6, 0, 0.6, 1, 0, 1, 0.6, 0),
 ]
-TP_KEYS = ["hpf", "mud", "pres", "air", "comp", "deess", "sat", "width", "depth", "monolow", "vint"]
+TP_KEYS = ["hpf", "mud", "pres", "air", "comp", "deess", "sat", "width", "depth", "monolow", "vint", "estab"]
 
 
 def build_track():
@@ -297,7 +316,7 @@ def build_track():
     p.card(502, 120, "5 · ESPACIO")
     p.card(626, 170, "DIAGNÓSTICO")
 
-    g = p.gen(track_code(), 16)
+    g = p.gen(track_code(), 17)
     dev = io(p, g)
     tg = {}
 
@@ -365,6 +384,8 @@ def build_track():
     gd("comp", "Compresion", "Comp", 0, 1, 0, 1, [404, 22, *D], info="Más = más parejo y al frente.")
     gd("deess", "De-esser", "De-ess", 0, 1, 0, 1, [450, 22, *D], info="Suaviza las eses y sibilancias.")
     gd("sat", "Saturacion", "Calidez", 0, 1, 0, 1, [404, 96, *D], info="Saturación suave: calidez y densidad.")
+    gd("estab", "Estabilizar volumen", "Estabilizar", 0, 1, 0, 1, [450, 96, *D],
+       info="Baja solo las palabras o partes que se disparan por encima del nivel habitual; lo que suena bien no se toca. Más valor = menos margen (0.3 deja pasar ~5 dB de más, 1 solo 2 dB).")
 
     # 5 espacio
     gd("width", "Ancho", "Ancho", 0, 2, 1, 1, [506, 22, *D], info="0 = mono, 1 = original, 2 = muy ancho.")
@@ -378,20 +399,21 @@ def build_track():
     rows = [("Pico", 2, "dBFS"), ("RMS", 3, "dBFS"), ("Correlación", 4, ""), ("Comp / De-ess", None, "")]
     S = {}
     for r, (lab, o, u) in enumerate(rows[:3]):
-        y = 24 + r * 16
+        y = 22 + r * 14
         p.label(lab, [632, y, 80, 14], F_SMALL)
         n = p.num([714, y - 1, 46, 15], 9.5)
         p.label(u, [762, y, 30, 14], 7.5)
         s = snap(p, g, o)
         p.c(s, 0, n, 0)
         S[o] = s
-    p.label("GR comp / de-ess", [632, 72, 90, 14], F_SMALL)
-    n1, n2 = p.num([714, 71, 36, 15], 9.5), p.num([752, 71, 36, 15], 9.5)
+    p.label("GR comp / de-ess", [632, 78, 90, 14], F_SMALL)
+    p.label("Estabilizador", [632, 64, 80, 14], F_SMALL)
+    nst_ = p.num([714, 63, 46, 15], 9.5, ACCENT)
+    p.label("dB", [762, 64, 30, 14], 7.5)
+    p.c(snap(p, g, 16), 0, nst_, 0)
+    n1, n2 = p.num([714, 77, 36, 15], 9.5), p.num([752, 77, 36, 15], 9.5)
     p.c(snap(p, g, 6), 0, n1, 0); p.c(snap(p, g, 7), 0, n2, 0)
     s_ls, s_dc = snap(p, g, 8, 250), snap(p, g, 9, 250)
-    p.chip(S[2], "> -0.3", "Picos al máximo: bajá Gain", "Picos OK", [632, 94, 160, 14])
-    p.chip(S[4], "< -0.05", "Fase: probá Polaridad", "Fase OK", [632, 110, 160, 14])
-    p.chip(s_ls, "> -12.", "Bajos en estéreo: activá Mono", "Bajos OK", [632, 126, 160, 14])
     p.chip(s_dc, "> -40.", "DC offset (ya filtrado)", "Sin DC offset", [632, 142, 160, 14])
 
     m1, m2 = p.meter([802, 8, 8, 154]), p.meter([812, 8, 8, 154])
@@ -415,6 +437,13 @@ def build_track():
     for k, d in tg.items():
         c = p.obj(f"prepend cur {k}", 2, 1)
         p.c(d, 0, c, 0); p.c(c, 0, am, 0)
+
+    p.chip_fix(S[2], "> -0.3", "Picos al máximo", "Picos OK", [632, 94, 164, 14], "peak", am)
+    p.chip_fix(S[4], "< -0.05", "Fase en estéreo", "Fase OK", [632, 110, 164, 14], "phase", am)
+    p.chip_fix(s_ls, "> -12.", "Bajos en estéreo", "Bajos OK", [632, 126, 164, 14], "lows", am)
+    for key, s_ in (("peak", S[2]), ("corr", S[4])):
+        pm = p.obj(f"prepend m {key}", 2, 1)
+        p.c(s_, 0, pm, 0); p.c(pm, 0, am, 0)
 
     user_presets_card(p, 826, tg, "Track")
     pj = [b["box"]["id"] for b in p.boxes if b["box"].get("text", "").startswith("js pm_presets")][0]
@@ -580,11 +609,7 @@ def build_master():
     p.label("dB", [956, 106, 34, 13], 7.5)
     sp = p.obj("expr ($f1 > -60) * (-14. - $f1)", 1, 1, [""])
     p.c(S[3], 0, sp, 0); p.c(sp, 0, nsp, 0)
-    tpc = p.chip(S[4], "> -1.", "True peak sobre el techo", "True peak OK", [814, 122, 180, 13])
-    cplus = p.obj("+ 0.05", 2, 1, [""])
-    p.c(ceilD, 0, cplus, 0); p.c(cplus, 0, tpc, 1)
-    p.chip(S[5], "< -0.05", "Fase: bajá el ancho", "Fase OK", [814, 136, 180, 13])
-    p.chip(S[15], "< 6.", "Poca dinámica (PLR < 6)", "Dinámica OK", [814, 150, 180, 13])
+
     rst = p.text("resetmed", "Reset medicion", "Reset", "Reset", "Reset", [948, 6, 44, 14], mode=0,
                  info="Reinicia el loudness integrado y el true peak máximo.")
 
@@ -657,8 +682,8 @@ def build_master():
                  "bgcolor": KNOB_BG, "activebgcolor": KNOB_BG, "textcolor": TXT2, "rounded": 4,
                  "annotation": "Vuelve todas las pistas y el master a como estaban antes de la auto-mezcla."},
                 [10, 147, 110, 15])
-    amj = p.add({"maxclass": "newobj", "text": "js pm_automix_master", "numinlets": 1, "numoutlets": 5,
-                 "outlettype": ["", "", "", "", ""],
+    amj = p.add({"maxclass": "newobj", "text": "js pm_automix_master", "numinlets": 1, "numoutlets": 6,
+                 "outlettype": ["", "", "", "", "", ""],
                  "saved_object_attributes": {"filename": "pm_automix_master", "parameter_enable": 0}})
     tg_ = p.obj("t b", 1, 1, ["bang"]); pc = p.msg("press")
     p.c(go, 0, tg_, 0); p.c(tg_, 0, pc, 0); p.c(pc, 0, amj, 0)
@@ -677,6 +702,17 @@ def build_master():
     p.c(amj, 3, lim, 0)
     p.c(amj, 4, tbr, 0)
     imm = p.msg("init"); p.c(dev, 0, imm, 0); p.c(imm, 0, amj, 0)
+
+    # ---- avisos con «Arreglar» (ya desplazados: x + 194)
+    tpc = p.chip_fix(S[4], "> -1.", "True peak alto", "True peak OK", [814 + SH, 122, 184, 13], "tp", amj)
+    cplus = p.obj("+ 0.05", 2, 1, [""])
+    p.c(ceilD, 0, cplus, 0); p.c(cplus, 0, tpc, 1)
+    p.chip_fix(S[5], "< -0.05", "Fase: cancelación", "Fase OK", [814 + SH, 136, 184, 13], "phase", amj)
+    p.chip_fix(S[15], "< 6.", "Poca dinámica", "Dinámica OK", [814 + SH, 150, 184, 13], "dyn", amj)
+    for key, src in (("tp", S[4]), ("plr", S[15]), ("corr", S[5]), ("width", tg["width"]), ("ceil", ceilD)):
+        pm_ = p.obj(f"prepend {key}", 2, 1); p.c(src, 0, pm_, 0); p.c(pm_, 0, amj, 0)
+    sndm = p.obj("s ---pst", 1, 0)
+    p.c(amj, 5, sndm, 0)
 
     # ---- mis ajustes
     user_presets_card(p, 1448, tg, "Master")

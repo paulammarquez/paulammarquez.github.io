@@ -27,6 +27,7 @@ static APVTS::ParameterLayout trackLayout()
     f ("comp", "Compresion", 0, 1, 0);
     f ("deess", "De-esser", 0, 1, 0);
     f ("sat", "Calidez", 0, 1, 0);
+    f ("estab", "Estabilizar volumen", 0, 1, 0);
     f ("width", "Ancho", 0, 2, 1);
     f ("pan", "Paneo", -1, 1, 0);
     f ("depth", "Distancia", 0, 1, 0);
@@ -39,6 +40,7 @@ class TrackProcessor : public juce::AudioProcessor
 {
 public:
     APVTS st { *this, nullptr, "PauMixTrack", trackLayout() };
+    std::atomic<float> mRider { 0 };
     std::atomic<float> mPeak { -70 }, mRms { -70 }, mCorr { 1 }, mGr { 0 }, mDs { 0 }, mLowSide { -60 },
         mDc { -140 }, mLearn { -70 }, mL { -70 }, mR { -70 };
     int presetIndex = 0;
@@ -102,7 +104,7 @@ public:
         const double gain = P ("gain"), pol = P ("polarity") > 0.5 ? -1 : 1, hpf = P ("hpf"), mud = P ("mud"),
                      pres = P ("pres"), air = P ("air"), comp = P ("comp"), deess = P ("deess"), sat = P ("sat"),
                      width = P ("width"), pan = P ("pan"), depth = P ("depth"), mono = P ("monolow") > 0.5 ? 1 : 0,
-                     vint = P ("vint");
+                     vint = P ("vint"), estab = P ("estab");
         const bool learn = P ("learn") > 0.5;
         if (learn && ! learning) { lsum = 0; lcnt = 0; }
         learning = learn;
@@ -154,6 +156,20 @@ public:
             xl = aiL.process (prL.process (muL.process (hpL.process (xl))));
             xr = aiR.process (prR.process (muR.process (hpR.process (xr))));
 
+            // estabilizador: solo baja lo que se dispara sobre el nivel habitual
+            {
+                const double lev = (xl * xl + xr * xr) * 0.5;
+                rS += (lev > rS ? coef (sr, 0.04) : coef (sr, 0.06)) * (lev - rS);
+                const double dS = 10 * std::log10 (std::max (rS, 1e-10));
+                if (dS > -50 && ! rInit && ++rCnt > (int) (0.3 * sr)) { rL = rS; rInit = true; }
+                const double dL = 10 * std::log10 (std::max (rL, 1e-10));
+                if (dS > -50 && rInit) rL += (std::abs (dS - dL) < 6 ? coef (sr, 3.0) : coef (sr, 12.0)) * (lev - rL);
+                const double want = (rInit && estab > 0.001) ? -juce::jlimit (0.0, 24.0, dS - dL - (6 - 4 * estab)) : 0.0;
+                rG += (want < rG ? coef (sr, 0.01) : coef (sr, 0.12)) * (want - rG);
+                const double rgain = dbToA (rG);
+                xl *= rgain; xr *= rgain;
+            }
+
             // compresor
             const double lvl = std::max (std::abs (xl), std::abs (xr));
             cenv += (lvl > cenv ? attc : relc) * (lvl - cenv);
@@ -204,6 +220,7 @@ public:
             lmE += lac * (lmv * lmv - lmE); lsE += lac * (lsv * lsv - lsE);
             pkL = std::max (pkL * 0.9995, std::abs (ol)); pkR = std::max (pkR * 0.9995, std::abs (outr));
         }
+        mRider = (float) rG;
         mPeak = (float) std::max (aToDb (ph), -70.0);
         mRms = (float) std::max (10 * std::log10 (std::max (msq, 1e-8)), -70.0);
         mCorr = (float) (mll * mrr > 1e-12 ? mlr / std::sqrt (mll * mrr) : 1.0);
@@ -221,6 +238,7 @@ private:
     int tick = 0;
     bool learning = false;
     double lsum = 0, lcnt = 0, lmeas = -70, dcav = 0, dcxL = 0, dcyL = 0, dcxR = 0, dcyR = 0;
+    double rS = 0, rL = 1e-4, rG = 0; int rCnt = 0; bool rInit = false;
     double cenv = 0, senv = 0, dgr = 0, ph = 0, msq = 0, mll = 0, mrr = 0, mlr = 0, lmE = 0, lsE = 0, pkL = 0, pkR = 0;
 };
 
@@ -248,6 +266,7 @@ public:
         kComp = K ("comp", "Comp", "Más = más parejo y al frente.");
         kDeess = K ("deess", "De-ess", "Suaviza las eses.");
         kSat = K ("sat", "Calidez", "Saturación suave.");
+        kEst = K ("estab", "Estabilizar", "Baja solo las palabras o partes que se disparan; lo que suena bien no se toca.");
         kWidth = K ("width", "Ancho", "0 = mono, 1 = original, 2 = muy ancho.");
         kPan = K ("pan", "Paneo", "Izquierda / derecha.");
         kDepth = K ("depth", "Distancia", "Empuja la pista hacia atrás.");
@@ -291,7 +310,8 @@ public:
             wasLearning = on;
         };
 
-        for (auto* r : { &rPeak, &rRms, &rCorr, &rGr, &rLearn }) addAndMakeVisible (*r);
+        for (auto* r : { &rPeak, &rRms, &rCorr, &rGr, &rLearn, &rEst }) addAndMakeVisible (*r);
+        rEst.name = "Estabilizador"; rEst.unit = "dB"; rEst.c = col::accent;
         rPeak.name = "Pico"; rPeak.unit = "dBFS"; rRms.name = "RMS"; rRms.unit = "dBFS";
         rCorr.name = juce::CharPointer_UTF8 ("Correlaci\xc3\xb3n"); rGr.name = "GR comp / de-ess"; rLearn.name = "Medido";
         cPeak.okText = "Picos OK"; cPeak.warnText = juce::CharPointer_UTF8 ("Picos al m\xc3\xa1ximo: baj\xc3\xa1 Gain");
@@ -354,8 +374,8 @@ public:
 
         r = in (cDiag);
         meter.setBounds (r.removeFromRight (16)); r.removeFromRight (10);
-        for (auto* rr : { &rPeak, &rRms, &rCorr, &rGr }) { rr->setBounds (r.removeFromTop (20)); }
-        r.removeFromTop (8);
+        for (auto* rr : { &rPeak, &rRms, &rCorr, &rEst, &rGr }) { rr->setBounds (r.removeFromTop (19)); }
+        r.removeFromTop (4);
         for (auto* c : { &cPeak, &cPhase, &cLow, &cDc }) c->setBounds (r.removeFromTop (18));
 
         auto grid = [] (juce::Rectangle<int> rr, std::initializer_list<Knob*> ks, int cols)
@@ -364,7 +384,7 @@ public:
             for (auto* k : ks) { k->setBounds (rr.getX() + (i % cols) * w, rr.getY() + (i / cols) * (h + 6), w, h); ++i; }
         };
         grid (in (cTono), { kHpf, kMud, kPres, kAir, kVint }, 3);
-        grid (in (cDin), { kComp, kDeess, kSat }, 2);
+        grid (in (cDin), { kComp, kDeess, kSat, kEst }, 2);
         auto e = in (cEsp);
         grid (e, { kWidth, kPan, kDepth }, 2);
         monoB.setBounds (e.getX() + e.getWidth() / 2 + 6, e.getY() + 86 + 30, e.getWidth() / 2 - 12, 26);
@@ -374,6 +394,7 @@ public:
     {
         rPeak.setValue (proc.mPeak); rRms.setValue (proc.mRms); rCorr.setValue (proc.mCorr);
         rGr.unit = juce::String (proc.mDs.load(), 1); rGr.setValue (proc.mGr); rGr.repaint();
+        rEst.setValue (proc.mRider);
         rLearn.setValue (proc.mLearn);
         cPeak.set (proc.mPeak > -0.3f); cPhase.set (proc.mCorr < -0.05f);
         cLow.set (proc.mLowSide > -12.0f); cDc.set (proc.mDc > -60.0f);
@@ -385,12 +406,12 @@ private:
     LnF lnf;
     juce::TooltipWindow tooltips { this, 500 };
     std::vector<std::unique_ptr<Knob>> knobs;
-    Knob *kTarget, *kGain, *kHpf, *kMud, *kPres, *kAir, *kVint, *kComp, *kDeess, *kSat, *kWidth, *kPan, *kDepth;
+    Knob *kTarget, *kGain, *kHpf, *kMud, *kPres, *kAir, *kVint, *kComp, *kDeess, *kSat, *kEst, *kWidth, *kPan, *kDepth;
     juce::ComboBox preset;
     juce::Label tip;
     juce::TextButton apply, learnB, polB, monoB;
     std::vector<std::unique_ptr<APVTS::ButtonAttachment>> toggles;
-    Readout rPeak, rRms, rCorr, rGr, rLearn;
+    Readout rPeak, rRms, rCorr, rGr, rLearn, rEst;
     Chip cPeak, cPhase, cLow, cDc;
     Meter meter;
     std::unique_ptr<UserPresets> userPresets;

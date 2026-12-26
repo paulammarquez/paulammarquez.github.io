@@ -135,12 +135,14 @@ Param depth(0, min=0, max=1);
 Param monolow(0, min=0, max=1);
 Param learn(0, min=0, max=1);
 Param vint(0, min=0, max=1);
+Param estab(0, min=0, max=1);
 
 History tick(-1);
 """ + "\n".join(F.decl) + r"""
 History cenv(0), senv(0), dgr(0), ph(0), msq(0), mlr(0), mll(0), mrr(0);
 History lsum(0), lcnt(0), lmeas(-70), dcav(0), lsE(0), lmE(0);
 History sLM(0), sPR(0), sAI(0), sSB(0), sLo(0), sLS(0), lpk(0);
+History rmsS(0), rmsL(0.0001), rg(0), rinit(0), rcnt(0);
 Delay erL(8192);
 Delay erR(8192);
 
@@ -201,6 +203,40 @@ xl = bq(xl, """ + c("PR") + r""");
 xr = bq(xr, """ + c("PR") + r""");
 xl = bq(xl, """ + c("AI") + r""");
 xr = bq(xr, """ + c("AI") + r""");
+
+// ---- estabilizador de volumen: solo baja lo que se dispara por encima del nivel habitual
+lev = (xl*xl + xr*xr)*0.5;
+if (lev > rmsS) {
+	rmsS = rmsS + (1 - exp(-1/(0.04*sr)))*(lev - rmsS);
+} else {
+	rmsS = rmsS + (1 - exp(-1/(0.06*sr)))*(lev - rmsS);
+}
+dS = 10*log10(max(rmsS, 0.0000000001));
+if (dS > -50) {
+	rcnt = rcnt + 1;
+	if (rinit < 0.5 && rcnt > 0.3*sr) {
+		rmsL = rmsS;
+		rinit = 1;
+	}
+}
+dL = 10*log10(max(rmsL, 0.0000000001));
+if (dS > -50 && rinit > 0.5) {
+	if (abs(dS - dL) < 6) {
+		rmsL = rmsL + (1 - exp(-1/(3*sr)))*(lev - rmsL);
+	} else {
+		rmsL = rmsL + (1 - exp(-1/(12*sr)))*(lev - rmsL);
+	}
+}
+rthr = 6 - 4*estab;
+want = -clamp(dS - dL - rthr, 0, 24)*rinit*(estab > 0.001);
+if (want < rg) {
+	rg = rg + (1 - exp(-1/(0.01*sr)))*(want - rg);
+} else {
+	rg = rg + (1 - exp(-1/(0.12*sr)))*(want - rg);
+}
+rgain = dbtoa(rg);
+xl = xl*rgain;
+xr = xr*rgain;
 
 // ---- compresor (un solo control)
 lvl = max(abs(xl), abs(xr));
@@ -325,6 +361,7 @@ out13 = 10*log10(max(sAI, 0.000000000001)/s3);
 out14 = 10*log10(max(sSB, 0.000000000001)/s3);
 out15 = atodb(max(lpk, 0.0000001)) - lmeas;
 out16 = 10*log10(max(sLS, 0.000000000001)/max(sLo, 0.000000000001));
+out17 = rg;
 """
     return code
 
