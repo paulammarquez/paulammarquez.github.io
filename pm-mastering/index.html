@@ -227,7 +227,7 @@ footer a{color:var(--txt-2)}
       <p>Dos herramientas para dejar tus temas listos para Spotify. Elegís un género o un artista de referencia, ajustás con pocos controles y la medición te dice si está todo bien.</p>
     </div>
     <div class="ctas">
-      <a class="btn primary" href="downloads/PM-Mastering-Ableton.zip" download>
+      <a class="btn primary" href="downloads/PM-Mastering-Ableton.zip" download data-dl="Ableton (Max for Live) · botón principal">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
         Para Ableton <small>MAX FOR LIVE</small></a>
       <a class="btn ghost" href="#descargas">
@@ -338,7 +338,7 @@ footer a{color:var(--txt-2)}
         <span class="mono">Opción A</span>
         <h3 style="font-size:30px;margin-top:6px">Ableton · Max for Live</h3>
         <div class="meta"><span class="pill">Live 12 con Max for Live</span><span class="pill">Mac y Windows</span><span class="pill">.amxd · 2 devices</span></div>
-        <a class="btn primary" href="downloads/PM-Mastering-Ableton.zip" download>Descargar para Ableton <small>ZIP · 42 KB</small></a>
+        <a class="btn primary" href="downloads/PM-Mastering-Ableton.zip" download data-dl="Ableton (Max for Live)">Descargar para Ableton <small>ZIP · 42 KB</small></a>
         <ol>
           <li>Descomprimí el ZIP.</li>
           <li>Mové la carpeta <code>PM Mastering (Ableton)</code> a tu User Library: <code>Música/Ableton/User Library/Presets/Audio Effects/Max Audio Effect</code>.</li>
@@ -351,8 +351,8 @@ footer a{color:var(--txt-2)}
         <span class="mono">Opción B</span>
         <h3 style="font-size:30px;margin-top:6px">Plugin VST3 / AU</h3>
         <div class="meta"><span class="pill">Cualquier DAW</span><span class="pill">macOS 11+ · Apple Silicon e Intel</span><span class="pill">Windows 10+</span></div>
-        <a class="btn primary" id="dl-mac" href="https://github.com/paulammarquez/paulammarquez.github.io/releases/download/pm-mastering/PM-Mastering-Mac.zip">Descargar para Mac <small>VST3 + AU</small></a>
-        <a class="btn ghost" id="dl-win" href="https://github.com/paulammarquez/paulammarquez.github.io/releases/download/pm-mastering/PM-Mastering-Windows.zip">Descargar para Windows <small>VST3</small></a>
+        <a class="btn primary" id="dl-mac" data-dl="VST3/AU para Mac" href="https://github.com/paulammarquez/paulammarquez.github.io/releases/download/pm-mastering/PM-Mastering-Mac.zip">Descargar para Mac <small>VST3 + AU</small></a>
+        <a class="btn ghost" id="dl-win" data-dl="VST3 para Windows" href="https://github.com/paulammarquez/paulammarquez.github.io/releases/download/pm-mastering/PM-Mastering-Windows.zip">Descargar para Windows <small>VST3</small></a>
         <ol>
           <li><strong>Mac:</strong> copiá los <code>.vst3</code> a <code>~/Library/Audio/Plug-Ins/VST3</code> y los <code>.component</code> a <code>~/Library/Audio/Plug-Ins/Components</code>.</li>
           <li><strong>Windows:</strong> copiá las carpetas <code>.vst3</code> a <code>C:\Program Files\Common Files\VST3</code>.</li>
@@ -535,6 +535,16 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',a
   const win=/Windows/i.test(navigator.userAgent), mac=/Mac/i.test(navigator.userAgent);
   const m=document.getElementById('dl-mac'), w=document.getElementById('dl-win');
   if(win&&m&&w){m.className='btn ghost';w.className='btn primary';w.parentNode.insertBefore(w,m);}
+})();
+// Aviso por mail de cada descarga (FormSubmit). No guarda datos de quien descarga.
+(function(){
+  const ENDPOINT='https://formsubmit.co/ajax/marquezpaulamicaela@gmail.com';
+  document.querySelectorAll('[data-dl]').forEach(a=>a.addEventListener('click',()=>{
+    const body={_subject:'Nueva descarga de PM Mastering · '+a.dataset.dl,_template:'table',_captcha:'false',
+      version:a.dataset.dl,fecha:new Date().toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}),
+      pagina:location.href};
+    try{fetch(ENDPOINT,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body)});}catch(e){}
+  }));
 })();
 </script>
 </body>
