@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PM Mastering · mezcla y mastering para Ableton y VST3</title>
+<meta name="description" content="PM Mastering: devices de Max for Live y plugins VST3/AU para mezclar y masterizar con presets por género y por artista, medición de loudness y comparación con referencias.">
+<style>
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/inter-tight-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/inter-tight-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:600;font-display:swap;src:url(assets/fonts/inter-tight-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:700;font-display:swap;src:url(assets/fonts/inter-tight-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+:root{
+  --ink:#0b0a0d;          /* fondo */
+  --panel:#141218;        /* superficies de lectura */
+  --panel-2:#1c1a21;
+  --line:#2c2932;
+  --txt:#f1eee8;          /* texto principal: contraste 17:1 sobre --ink */
+  --txt-2:#b9b4bf;        /* texto secundario: 9:1 */
+  --txt-3:#8d8794;        /* etiquetas: 5.6:1 */
+  --blue:#006BEB; --violet:#B391FF; --coral:#FF4E33; --pink:#FF8CCA;
+  --lav:#ECBCFF; --rust:#D44715; --acid:#9DF55A; --sand:#DBCCC5; --amber:#FFB347;
+  --r:22px;
+  --sans:"Inter Tight",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --w:1160px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--txt);font-family:var(--sans);font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+img,svg{display:block;max-width:100%}
+a{color:var(--lav);text-underline-offset:3px}
+a:hover{color:#fff}
+:focus-visible{outline:2px solid var(--lav);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt-3)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--txt);color:var(--ink);padding:8px 14px;border-radius:8px;z-index:10}
+.skip:focus{left:12px}
+
+/* ---------- grano (moodboard) ---------- */
+.grain::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+
+/* ---------- nav ---------- */
+header.nav{position:sticky;top:0;z-index:5;background:rgba(11,10,13,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.brand{font-weight:700;font-size:19px;letter-spacing:-.02em;color:var(--txt);text-decoration:none}
+.brand span{color:var(--txt-3);font-weight:500}
+.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0}
+.nav ul a{color:var(--txt-2);text-decoration:none;font-size:15px}
+.nav ul a:hover{color:var(--txt)}
+.nav .cta-sm{background:var(--txt);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:9px 16px;border-radius:999px;white-space:nowrap}
+@media (max-width:860px){.nav ul{display:none}}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;isolation:isolate;padding:72px 0 64px;min-height:min(88vh,860px);display:flex;align-items:flex-end}
+.aura{position:absolute;inset:-10%;z-index:-1;filter:blur(36px) saturate(1.15)}
+.aura i{position:absolute;border-radius:50%}
+.aura .a1{width:62vw;height:62vw;left:28%;top:-28%;background:radial-gradient(circle at 50% 60%,var(--blue) 0 34%,#3a1a7a 52%,transparent 70%)}
+.aura .a2{width:70vw;height:46vw;left:18%;top:30%;background:radial-gradient(ellipse at 50% 40%,var(--violet) 0 18%,var(--coral) 34%,var(--rust) 50%,transparent 70%)}
+.aura .a3{width:40vw;height:40vw;left:66%;top:8%;background:radial-gradient(circle,var(--pink) 0 20%,transparent 66%);opacity:.7}
+.aura .a4{width:30vw;height:30vw;left:-6%;top:44%;background:radial-gradient(circle,var(--acid) 0 12%,transparent 62%);opacity:.38}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(11,10,13,.15) 0%,rgba(11,10,13,.25) 45%,var(--ink) 100%)}
+@media (prefers-reduced-motion:no-preference){
+  .aura i{animation:drift 18s ease-in-out infinite alternate}
+  .aura .a2{animation-duration:24s}.aura .a3{animation-duration:15s}
+  @keyframes drift{to{transform:translate3d(4%,3%,0) scale(1.06)}}
+}
+.hex{position:absolute;top:28px;left:24px;font-family:var(--mono);font-size:12px;line-height:1.45;color:rgba(241,238,232,.75)}
+.hex.r{left:auto;right:24px;text-align:right}
+.hero h1{font-size:clamp(64px,14vw,196px);line-height:.86;letter-spacing:-.055em;font-weight:500;margin:0 0 28px;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--sand)}
+.lead{max-width:640px;background:rgba(11,10,13,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:20px 22px;margin:0 0 26px}
+.lead p{margin:0;font-size:19px;color:var(--txt)}
+.lead .mono{display:block;margin-bottom:8px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 24px;border-radius:999px;font-weight:600;font-size:17px;text-decoration:none;transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--txt);color:var(--ink)}
+.btn.primary:hover{background:#fff;color:var(--ink)}
+.btn.ghost{background:rgba(11,10,13,.7);color:var(--txt);border:1px solid rgba(255,255,255,.28)}
+.btn.ghost:hover{border-color:var(--txt);color:var(--txt)}
+.btn small{font-family:var(--mono);font-size:12px;font-weight:400;opacity:.7;letter-spacing:.04em}
+.btn svg{width:18px;height:18px}
+
+/* ---------- secciones ---------- */
+section{padding:96px 0;scroll-margin-top:64px}
+.kicker{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.kicker b{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--ink);background:var(--lav);border-radius:999px;padding:3px 10px}
+h2{font-size:clamp(38px,6vw,72px);line-height:.98;letter-spacing:-.045em;font-weight:500;margin:0 0 22px;max-width:16ch}
+h3{font-size:24px;letter-spacing:-.02em;line-height:1.2;margin:0 0 10px;font-weight:600}
+.intro{max-width:66ch;color:var(--txt-2);font-size:19px;margin:0 0 40px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:28px}
+.card p{color:var(--txt-2);margin:0 0 12px}
+.card p:last-child{margin-bottom:0}
+
+/* qué es */
+.what{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+@media (max-width:900px){.what{grid-template-columns:1fr}}
+.poster{position:relative;overflow:hidden;border-radius:var(--r);min-height:380px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate}
+.poster .bg{position:absolute;inset:0;z-index:-1;filter:blur(28px)}
+.poster .tag{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:#fff;text-transform:uppercase}
+.poster .big{font-size:clamp(44px,6vw,76px);line-height:.9;letter-spacing:-.05em;font-weight:500;color:#fff}
+.poster .plate{background:rgba(11,10,13,.78);border-radius:14px;padding:14px 16px;color:var(--txt);font-size:16px;max-width:36ch}
+.feature{display:flex;gap:14px;align-items:flex-start;padding:18px 0;border-top:1px solid var(--line)}
+.feature:first-of-type{border-top:0;padding-top:0}
+.feature .dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:9px}
+.feature h3{font-size:19px;margin:0 0 4px}
+.feature p{margin:0;font-size:17px}
+
+/* flujo */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:s}
+@media (max-width:1000px){.flow{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.flow{grid-template-columns:1fr}}
+.step{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 22px 24px}
+.step .n{font-family:var(--mono);font-size:13px;color:var(--txt-3);margin-bottom:26px;display:flex;justify-content:space-between;align-items:center}
+.step .n i{width:28px;height:28px;border-radius:50%;filter:blur(1px)}
+.step h3{font-size:21px;margin-bottom:6px}
+.step p{margin:0;color:var(--txt-2);font-size:16px}
+.chain{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:var(--mono);font-size:13px;color:var(--txt-2)}
+.chain span{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.chain .arr{border:0;background:none;padding:0;color:var(--txt-3)}
+
+/* descargas */
+.dl{position:relative;overflow:hidden;isolation:isolate}
+.dl .halo{position:absolute;z-index:-1;width:520px;height:520px;right:-180px;top:-200px;border-radius:50%;filter:blur(60px);opacity:.55}
+.dl .meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px}
+.pill{font-family:var(--mono);font-size:12px;letter-spacing:.04em;border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--txt-2)}
+.dl .btn{width:100%;justify-content:space-between}
+.dl .btn+.btn{margin-top:10px}
+.dl ol{margin:22px 0 0;padding-left:22px;color:var(--txt-2)}
+.dl ol li{margin-bottom:8px;padding-left:4px}
+.dl ol li::marker{font-family:var(--mono);color:var(--txt-3)}
+code,kbd{font-family:var(--mono);font-size:.86em;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--txt)}
+.note{margin-top:18px;padding:14px 16px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line);font-size:16px;color:var(--txt-2)}
+.note strong{color:var(--txt)}
+.copy{display:flex;gap:8px;align-items:stretch;margin-top:8px}
+.copy code{flex:1;display:block;padding:10px 12px;overflow-x:auto;white-space:nowrap;font-size:13px}
+.copy button{font:600 14px var(--sans);background:var(--txt);color:var(--ink);border:0;border-radius:10px;padding:0 14px;cursor:pointer;min-width:84px}
+
+/* controles */
+details{background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-bottom:10px}
+summary{cursor:pointer;list-style:none;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;font-weight:600;font-size:20px;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary .mono{font-weight:400}
+summary::after{content:"+";font:400 26px var(--mono);color:var(--txt-3);transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+.ctl{padding:0 24px 22px;display:grid;grid-template-columns:repeat(2,1fr);gap:4px 28px}
+@media (max-width:760px){.ctl{grid-template-columns:1fr}}
+.ctl dl{margin:0;padding:12px 0;border-top:1px solid var(--line)}
+.ctl dt{font-weight:600;font-size:17px}
+.ctl dd{margin:2px 0 0;color:var(--txt-2);font-size:16px}
+
+/* artistas */
+.artists{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media (max-width:1100px){.artists{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:700px){.artists{grid-template-columns:1fr 1fr}}
+@media (max-width:460px){.artists{grid-template-columns:1fr}}
+.artist{position:relative;overflow:hidden;isolation:isolate;border-radius:26px;min-height:420px;padding:18px;display:flex;flex-direction:column;justify-content:space-between}
+.artist .bg{position:absolute;inset:-20%;z-index:-1;filter:blur(30px)}
+.artist .top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.artist .name{font-size:34px;line-height:.92;letter-spacing:-.045em;font-weight:500;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.25)}
+.artist .plate{background:rgba(11,10,13,.82);border-radius:14px;padding:12px 14px;margin-top:12px}
+.artist .plate p{margin:0;font-size:15px;line-height:1.5;color:var(--txt)}
+.artist .plate .mono{display:block;margin-top:8px;font-size:11px;color:var(--txt-3)}
+
+/* tutorial */
+.tut{display:grid;grid-template-columns:320px 1fr;gap:40px;align-items:start}
+@media (max-width:900px){.tut{grid-template-columns:1fr}}
+.tut aside{position:sticky;top:88px}
+.tut aside .card{padding:22px}
+.tut aside ul{margin:0;padding-left:18px;color:var(--txt-2);font-size:16px}
+.tlist{list-style:none;margin:0;padding:0;counter-reset:t}
+.tlist li{position:relative;counter-increment:t;padding:0 0 30px 64px;border-left:1px solid var(--line);margin-left:22px}
+.tlist li:last-child{border-left-color:transparent;padding-bottom:0}
+.tlist li::before{content:counter(t,decimal-leading-zero);position:absolute;left:-22px;top:-4px;width:44px;height:44px;border-radius:50%;background:var(--panel-2);border:1px solid var(--line);display:grid;place-items:center;font:500 14px var(--mono);color:var(--lav)}
+.tlist h3{font-size:21px;margin:4px 0 6px}
+.tlist p{margin:0 0 10px;color:var(--txt-2)}
+.vals{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.vals span{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 9px;color:var(--txt)}
+.vals span b{color:var(--lav);font-weight:500}
+
+/* faq */
+.faq details summary{font-size:18px}
+.faq .ans{padding:0 24px 22px;color:var(--txt-2);max-width:75ch}
+.faq .ans p{margin:0 0 10px}
+
+footer{border-top:1px solid var(--line);padding:40px 0 56px;color:var(--txt-3);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+footer a{color:var(--txt-2)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">pm mastering <span>v2</span></a>
+    <nav aria-label="Secciones"><ul>
+      <li><a href="#que-es">Qué es</a></li>
+      <li><a href="#como-funciona">Cómo funciona</a></li>
+      <li><a href="#controles">Controles</a></li>
+      <li><a href="#artistas">Artistas</a></li>
+      <li><a href="#tutorial">Tutorial</a></li>
+      <li><a href="#faq">Preguntas</a></li>
+    </ul></nav>
+    <a class="cta-sm" href="#descargas">Descargar</a>
+  </div>
+</header>
+
+<main id="main">
+<!-- ================= HERO ================= -->
+<section class="hero grain" id="top" aria-labelledby="t-hero">
+  <div class="aura" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i></div>
+  <div class="hex" aria-hidden="true">006BEB<br>B391FF<br>FF4E33<br>FF8CCA</div>
+  <div class="hex r" aria-hidden="true">-14 LUFS<br>-1 dBTP<br>48 kHz<br>24 bit</div>
+  <div class="wrap">
+    <h1 id="t-hero">pm<br><em>mastering</em></h1>
+    <div class="lead">
+      <span class="mono">Mezcla y mastering · Ableton Live · VST3 / AU</span>
+      <p>Dos herramientas para dejar tus temas listos para Spotify. Elegís un género o un artista de referencia, ajustás con pocos controles y la medición te dice si está todo bien.</p>
+    </div>
+    <div class="ctas">
+      <a class="btn primary" href="downloads/PM-Mastering-Ableton.zip" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+        Para Ableton <small>MAX FOR LIVE</small></a>
+      <a class="btn ghost" href="#descargas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+        VST3 / AU <small>MAC · WINDOWS</small></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QUÉ ES ================= -->
+<section id="que-es" aria-labelledby="t-que">
+  <div class="wrap">
+    <div class="kicker"><b>01</b><span class="mono">Qué es</span></div>
+    <h2 id="t-que">Un asistente de mezcla que entra en un solo vistazo.</h2>
+    <p class="intro">PM Mastering son dos procesadores pensados para trabajar juntos. Están hechos para quien produce su propia música y quiere un resultado prolijo sin abrir veinte plugins.</p>
+    <div class="what">
+      <div class="card">
+        <div class="feature"><span class="dot" style="background:var(--lav)"></span><div>
+          <h3>PM Mastering Track · en cada pista</h3>
+          <p>Presets por instrumento y por artista, ganancia automática, EQ simple, compresión de una perilla, de-esser, calidez, ancho estéreo, paneo y distancia. Te avisa si hay picos, problemas de fase, graves en estéreo o DC offset.</p></div></div>
+        <div class="feature"><span class="dot" style="background:var(--coral)"></span><div>
+          <h3>PM Mastering · al final del master</h3>
+          <p>20 estilos (15 géneros y 5 artistas), EQ, compresor glue, saturación, imagen estéreo, limitador con true peak y un botón que lleva el tema al loudness que elijas.</p></div></div>
+        <div class="feature"><span class="dot" style="background:var(--blue)"></span><div>
+          <h3>Medición y referencia</h3>
+          <p>LUFS integrado y short-term, true peak, PLR, correlación y cuánto va a ajustar Spotify. Cargás un tema de referencia y ves en qué bandas tu mezcla tiene más o menos energía.</p></div></div>
+      </div>
+      <div class="poster grain">
+        <div class="bg" aria-hidden="true" style="background:radial-gradient(60% 50% at 50% 100%,var(--coral),transparent 70%),radial-gradient(55% 45% at 50% 0%,var(--blue),transparent 70%),linear-gradient(180deg,#1c000b,#2b0904 50%,#001624)"></div>
+        <span class="tag">Dos formatos · un mismo sonido</span>
+        <div>
+          <div class="big">ableton<br>+ vst3</div>
+          <p class="plate">La versión de Max for Live se integra con el Info View y la automatización de Live. Los plugins VST3/AU funcionan en cualquier DAW de Mac o Windows.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CÓMO FUNCIONA ================= -->
+<section id="como-funciona" aria-labelledby="t-func">
+  <div class="wrap">
+    <div class="kicker"><b>02</b><span class="mono">Cómo funciona</span></div>
+    <h2 id="t-func">Seis pasos, de izquierda a derecha.</h2>
+    <p class="intro">La interfaz sigue el orden en que fluye el audio y el orden en que conviene trabajar. Cada bloque está numerado: empezás por el 1 y avanzás. La medición queda siempre a la vista.</p>
+    <div class="flow">
+      <div class="step"><div class="n">01 <i style="background:var(--lav)"></i></div><h3>Estilo</h3><p>Elegís un género o un artista y leés qué hace el preset antes de aplicarlo.</p></div>
+      <div class="step"><div class="n">02 <i style="background:var(--sand)"></i></div><h3>Tono</h3><p>EQ de pocas bandas con nombres que se entienden: graves, cuerpo, presencia, aire, vintage.</p></div>
+      <div class="step"><div class="n">03 <i style="background:var(--blue)"></i></div><h3>Compresor</h3><p>Pega la mezcla. Con «Mezcla» hacés compresión en paralelo.</p></div>
+      <div class="step"><div class="n">04 <i style="background:var(--pink)"></i></div><h3>Color y estéreo</h3><p>Saturación para calidez, ancho de la imagen y graves en mono.</p></div>
+      <div class="step"><div class="n">05 <i style="background:var(--coral)"></i></div><h3>Loudness</h3><p>Limitador con techo de true peak y un botón que te lleva al objetivo de LUFS.</p></div>
+      <div class="step"><div class="n">06 <i style="background:var(--violet)"></i></div><h3>Referencia</h3><p>Comparás tu mezcla con un tema que te guste, igualado en volumen para que sea justo.</p></div>
+      <div class="step"><div class="n">· <i style="background:var(--acid)"></i></div><h3>Medición</h3><p>Los números grandes son los que importan: LUFS integrado y true peak.</p></div>
+      <div class="step"><div class="n">· <i style="background:var(--amber)"></i></div><h3>Avisos</h3><p>Verde es que está bien. Ámbar es que hay algo para revisar, con la solución escrita al lado.</p></div>
+    </div>
+    <div class="chain" aria-label="Orden de la señal en PM Mastering">
+      <span>Entrada</span><span class="arr">→</span><span>Sub</span><span class="arr">→</span><span>EQ</span><span class="arr">→</span><span>Compresor</span><span class="arr">→</span><span>Saturación</span><span class="arr">→</span><span>Vintage</span><span class="arr">→</span><span>Estéreo</span><span class="arr">→</span><span>Limitador</span><span class="arr">→</span><span>Salida</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DESCARGAS ================= -->
+<section id="descargas" aria-labelledby="t-dl">
+  <div class="wrap">
+    <div class="kicker"><b>03</b><span class="mono">Descargar e instalar</span></div>
+    <h2 id="t-dl">Elegí dónde lo vas a usar.</h2>
+    <p class="intro">Si trabajás en Ableton Live Suite (o tenés Max for Live), bajá la primera opción. Para otro DAW, o si preferís un plugin tradicional, bajá la VST3/AU.</p>
+    <div class="grid g2">
+      <article class="card dl grain">
+        <div class="halo" aria-hidden="true" style="background:radial-gradient(circle,var(--violet),var(--blue) 55%,transparent 70%)"></div>
+        <span class="mono">Opción A</span>
+        <h3 style="font-size:30px;margin-top:6px">Ableton · Max for Live</h3>
+        <div class="meta"><span class="pill">Live 12 con Max for Live</span><span class="pill">Mac y Windows</span><span class="pill">.amxd · 2 devices</span></div>
+        <a class="btn primary" href="downloads/PM-Mastering-Ableton.zip" download>Descargar para Ableton <small>ZIP · 28 KB</small></a>
+        <ol>
+          <li>Descomprimí el ZIP.</li>
+          <li>Mové la carpeta <code>PM Mastering (Ableton)</code> a tu User Library: <code>Música/Ableton/User Library/Presets/Audio Effects/Max Audio Effect</code>.</li>
+          <li>Abrí Live: los devices aparecen solos en el Browser, en <strong>User Library</strong> (y en la categoría <strong>Max for Live</strong>). Si Live ya estaba abierto, esperá unos segundos.</li>
+          <li>Arrastrá <strong>PM Mastering</strong> al master y <strong>PM Mastering Track</strong> a cada pista.</li>
+        </ol>
+      </article>
+      <article class="card dl grain">
+        <div class="halo" aria-hidden="true" style="background:radial-gradient(circle,var(--coral),var(--rust) 55%,transparent 70%)"></div>
+        <span class="mono">Opción B</span>
+        <h3 style="font-size:30px;margin-top:6px">Plugin VST3 / AU</h3>
+        <div class="meta"><span class="pill">Cualquier DAW</span><span class="pill">macOS 11+ · Apple Silicon e Intel</span><span class="pill">Windows 10+</span></div>
+        <a class="btn primary" id="dl-mac" href="https://github.com/paulammarquez/paulammarquez.github.io/releases/download/pm-mastering/PM-Mastering-Mac.zip">Descargar para Mac <small>VST3 + AU</small></a>
+        <a class="btn ghost" id="dl-win" href="https://github.com/paulammarquez/paulammarquez.github.io/releases/download/pm-mastering/PM-Mastering-Windows.zip">Descargar para Windows <small>VST3</small></a>
+        <ol>
+          <li><strong>Mac:</strong> copiá los <code>.vst3</code> a <code>~/Library/Audio/Plug-Ins/VST3</code> y los <code>.component</code> a <code>~/Library/Audio/Plug-Ins/Components</code>.</li>
+          <li><strong>Windows:</strong> copiá las carpetas <code>.vst3</code> a <code>C:\Program Files\Common Files\VST3</code>.</li>
+          <li>Abrí tu DAW y volvé a escanear los plugins. En Ableton: <em>Preferencias → Plug-Ins → Rescan</em>.</li>
+        </ol>
+        <div class="note"><strong>Si macOS lo bloquea:</strong> el plugin no tiene firma de Apple. Abrí Terminal, pegá esta línea y volvé a abrir el DAW.
+          <div class="copy"><code id="xattr">xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/PM* ~/Library/Audio/Plug-Ins/Components/PM*</code><button type="button" data-copy="xattr">Copiar</button></div>
+        </div>
+      </article>
+    </div>
+    <p class="mono" style="margin-top:22px">Código abierto · <a href="https://github.com/paulammarquez/paulammarquez.github.io/tree/main/pm-mastering/source">ver el código en GitHub</a></p>
+  </div>
+</section>
+
+<!-- ================= CONTROLES ================= -->
+<section id="controles" aria-labelledby="t-ctl">
+  <div class="wrap">
+    <div class="kicker"><b>04</b><span class="mono">Cómo se usa</span></div>
+    <h2 id="t-ctl">Qué hace cada control.</h2>
+    <p class="intro">Abrí solo el bloque que necesites. En Ableton también podés pasar el mouse por cualquier control y leer la explicación en el Info View; en la versión VST3 aparece como tooltip.</p>
+
+    <details open><summary>PM Mastering · master <span class="mono">6 bloques</span></summary>
+      <div class="ctl">
+        <dl><dt>1 · Estilo</dt><dd>Elegí un género o artista, leé la descripción y tocá <em>Aplicar estilo</em>. No toca la ganancia de entrada.</dd></dl>
+        <dl><dt>2 · Tono</dt><dd>Sub (limpia rumble), Graves 90 Hz, Cuerpo 300 Hz, Presencia 3 kHz, Aire 10 kHz, Vintage (agudos de cinta + hiss sutil) y Entrada.</dd></dl>
+        <dl><dt>3 · Compresor</dt><dd>Umbral, Ratio, Mezcla (paralelo), Ataque, Release y Makeup. Arriba ves cuántos dB está reduciendo: entre 1 y 3 dB es lo habitual en un master.</dd></dl>
+        <dl><dt>4 · Color y estéreo</dt><dd>Drive y Calidez para saturar, Ancho de la imagen y Bajos mono por debajo de la frecuencia que elijas.</dd></dl>
+        <dl><dt>5 · Loudness</dt><dd>Objetivo (LUFS), Empuje contra el limitador y Techo de true peak. <em>Llevar al objetivo</em> calcula el Empuje por vos.</dd></dl>
+        <dl><dt>6 · Referencia</dt><dd>Soltá un tema, activá <em>Analizar</em> y mirá las 6 bandas. Con <em>Oír: referencia</em> escuchás la referencia al mismo volumen que tu mezcla.</dd></dl>
+        <dl><dt>Medición</dt><dd>LUFS integrado y true peak en grande. Short-term, PLR (rango dinámico), correlación y cuánto subirá o bajará Spotify tu tema.</dd></dl>
+        <dl><dt>Avisos</dt><dd>True peak sobre el techo, fase y poca dinámica. <em>Reset</em> reinicia la medición: usalo antes de reproducir el tema completo.</dd></dl>
+      </div>
+    </details>
+    <details><summary>PM Mastering Track · pistas <span class="mono">5 bloques</span></summary>
+      <div class="ctl">
+        <dl><dt>1 · Preset</dt><dd>Voz, coros, guitarra, bajo, batería, synth, piano, FX y 7 presets de artista. No cambia la ganancia ni el paneo.</dd></dl>
+        <dl><dt>2 · Nivel</dt><dd>Activá <em>Aprender</em>, reproducí la parte representativa y desactivalo: ajusta Gain para que la pista quede en el Objetivo (−18 dBFS RMS por defecto).</dd></dl>
+        <dl><dt>3 · Tono</dt><dd>Corte de graves, Barro 350 Hz, Presencia 3.5 kHz, Aire 12 kHz y Vintage.</dd></dl>
+        <dl><dt>4 · Dinámica</dt><dd>Comp (una sola perilla), De-ess para las eses y Calidez.</dd></dl>
+        <dl><dt>5 · Espacio</dt><dd>Ancho, Paneo, Distancia (aleja la pista con menos brillo y reflexiones tempranas) y Bajos mono.</dd></dl>
+        <dl><dt>Diagnóstico</dt><dd>Pico, RMS, correlación y reducción del compresor y el de-esser, con avisos de picos, fase, graves en estéreo y DC offset.</dd></dl>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ================= ARTISTAS ================= -->
+<section id="artistas" aria-labelledby="t-art">
+  <div class="wrap">
+    <div class="kicker"><b>05</b><span class="mono">Presets de artista</span></div>
+    <h2 id="t-art">Cinco sonidos de referencia.</h2>
+    <p class="intro">Son puntos de partida inspirados en cómo suenan esos discos, no copias. Cada artista tiene un estilo en el master y presets de voz (y guitarra o beat) para las pistas.</p>
+    <div class="artists">
+      <article class="artist grain">
+        <div class="bg" aria-hidden="true" style="background:radial-gradient(70% 55% at 50% 70%,#FFB347,#FF4E33 45%,#2b0010 80%)"></div>
+        <div class="top"><span>2020</span><span>01</span></div>
+        <div><div class="name">hayley<br>williams</div>
+          <div class="plate"><p>Pulido y aireado, voces en capas, graves con swing R&amp;B.</p><span class="mono">Petals for Armor · −10 LUFS</span></div></div>
+      </article>
+      <article class="artist grain">
+        <div class="bg" aria-hidden="true" style="background:radial-gradient(70% 60% at 50% 35%,#006BEB,#230B55 55%,#001624 85%)"></div>
+        <div class="top"><span>2020</span><span>02</span></div>
+        <div><div class="name">phoebe<br>bridgers</div>
+          <div class="plate"><p>Íntimo y dinámico, voz cercana, folk con capas electrónicas.</p><span class="mono">Punisher · −13 LUFS</span></div></div>
+      </article>
+      <article class="artist grain">
+        <div class="bg" aria-hidden="true" style="background:radial-gradient(60% 50% at 50% 55%,#F3E6D8,#DBCCC5 35%,#B391FF 70%,#2c2234 95%)"></div>
+        <div class="top" style="color:#1c000b;text-shadow:none"><span>2019</span><span>03</span></div>
+        <div><div class="name" style="color:#1c000b;text-shadow:none">jessica<br>pratt</div>
+          <div class="plate"><p>Calidez de cinta con hiss, agudos suaves y mucho aire.</p><span class="mono">Quiet Signs · −15 LUFS</span></div></div>
+      </article>
+      <article class="artist grain">
+        <div class="bg" aria-hidden="true" style="background:radial-gradient(60% 55% at 50% 45%,#ECBCFF,#FF8CCA 40%,#B391FF 65%,#230B55 92%)"></div>
+        <div class="top"><span>1990</span><span>04</span></div>
+        <div><div class="name">cocteau<br>twins</div>
+          <div class="plate"><p>Guitarras en capas muy anchas, agudos brillantes, voz etérea.</p><span class="mono">Heaven or Las Vegas · −12 LUFS</span></div></div>
+      </article>
+      <article class="artist grain">
+        <div class="bg" aria-hidden="true" style="background:radial-gradient(55% 45% at 50% 60%,#D40029,#2B0010 55%,#0b0a0d 90%),radial-gradient(40% 30% at 50% 20%,#006BEB,transparent 70%)"></div>
+        <div class="top"><span>1994</span><span>05</span></div>
+        <div><div class="name">portis<br>head</div>
+          <div class="plate"><p>Oscuro y polvoriento como vinilo gastado, graves pesados.</p><span class="mono">Dummy · −11 LUFS</span></div></div>
+      </article>
+    </div>
+    <div class="note" style="margin-top:16px"><strong>Para el sonido etéreo</strong> (Cocteau Twins, Jessica Pratt) la clave está en el espacio: sumá un reverb largo (Hybrid Reverb) y un delay (Echo) en returns, y mandá la voz y las guitarras con los sends. PM Mastering prepara la pista para que ese espacio no la empaste.</div>
+  </div>
+</section>
+
+<!-- ================= TUTORIAL ================= -->
+<section id="tutorial" aria-labelledby="t-tut">
+  <div class="wrap">
+    <div class="kicker"><b>06</b><span class="mono">Tutorial de ejemplo</span></div>
+    <h2 id="t-tut">Un tema dream pop, listo para Spotify.</h2>
+    <p class="intro">Ejemplo con un tema de voz, dos guitarras, bajo, batería y un pad, en el estilo Cocteau Twins. Los valores son un punto de partida: escuchá siempre antes de quedarte con un número.</p>
+    <div class="tut">
+      <aside><div class="card">
+        <span class="mono">Antes de empezar</span>
+        <ul style="margin-top:10px">
+          <li>Proyecto a 48 kHz.</li>
+          <li>Faders de pistas a 0 dB.</li>
+          <li>Un tema de referencia en WAV.</li>
+          <li>Returns con Hybrid Reverb y Echo.</li>
+          <li>Unos 30 minutos.</li>
+        </ul>
+      </div></aside>
+      <ol class="tlist">
+        <li><h3>Poné PM Mastering Track en cada pista</h3>
+          <p>Elegí el preset y tocá <em>Aplicar</em>: voz principal con <strong>Voz · Elizabeth Fraser</strong>, guitarras con <strong>Guitarra · Cocteau Twins</strong>, bajo con <strong>Bajo</strong>, batería con <strong>Batería / bombo</strong> y el pad con <strong>Synth / pad</strong>.</p></li>
+        <li><h3>Nivelá con «Aprender»</h3>
+          <p>En cada pista activá <em>Aprender</em>, reproducí el estribillo 10 segundos y desactivalo. Todas quedan cerca de −18 dBFS RMS, y la mezcla arranca balanceada sin tocar los faders.</p></li>
+        <li><h3>Ubicá cada cosa en el espacio</h3>
+          <p>Abrí las guitarras a los costados y dejá la voz al centro y adelante.</p>
+          <div class="vals"><span>Guitarra 1 · Paneo <b>−0.6</b></span><span>Guitarra 2 · Paneo <b>+0.6</b></span><span>Pad · Distancia <b>0.5</b></span><span>Voz · Distancia <b>0.2</b></span></div></li>
+        <li><h3>Mirá el diagnóstico</h3>
+          <p>Si alguna pista marca <em>Bajos en estéreo</em>, activá <em>Bajos mono</em>. Si marca <em>Fase</em>, probá <em>Polaridad</em>. Todo en verde: seguís.</p></li>
+        <li><h3>Mandá a los returns</h3>
+          <p>Voz y guitarras al reverb largo (3–5 s) y al delay. Ahí nace el sonido etéreo; el device ya dejó la pista limpia para que no empaste.</p></li>
+        <li><h3>PM Mastering en el master</h3>
+          <p>Elegí <strong>Artista · Cocteau Twins</strong> y tocá <em>Aplicar estilo</em>. Carga EQ brillante, compresión suave, imagen ancha y un objetivo de −12 LUFS.</p>
+          <div class="vals"><span>Aire <b>+2.5</b></span><span>Cuerpo <b>−1.5</b></span><span>Ratio <b>1.8:1</b></span><span>Ancho <b>1.35</b></span><span>Objetivo <b>−12 LUFS</b></span></div></li>
+        <li><h3>Comparalo con la referencia</h3>
+          <p>Soltá tu referencia y activá <em>Analizar</em>. Si <em>Cuerpo</em> marca +3 dB, tu mezcla tiene más medios-graves: bajá Cuerpo en el bloque Tono. Alterná <em>Oír: referencia</em> para escuchar la diferencia al mismo volumen.</p></li>
+        <li><h3>Llevalo al objetivo</h3>
+          <p>Tocá <em>Reset</em>, reproducí el estribillo más fuerte y tocá <em>Llevar al objetivo</em>. Después reproducí el tema completo y revisá que el LUFS integrado quede cerca de −12 y el true peak en −1 dBTP o menos.</p></li>
+        <li><h3>Exportá</h3>
+          <p><em>File → Export Audio/Video</em>: WAV, 24 bits, 48 kHz, sin normalizar. Con todos los avisos en verde ya está listo para tu distribuidor.</p></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section id="faq" class="faq" aria-labelledby="t-faq">
+  <div class="wrap">
+    <div class="kicker"><b>07</b><span class="mono">Preguntas</span></div>
+    <h2 id="t-faq">Lo que conviene saber.</h2>
+    <details><summary>¿A qué volumen tengo que masterizar para Spotify?</summary>
+      <div class="ans"><p>Spotify normaliza todo a −14 LUFS: si tu tema está más fuerte, lo baja. Masterizar a −14 conserva la dinámica. Si apuntás más fuerte (−10, −9), usá un techo de −2 dBTP para evitar distorsión al convertir a formatos comprimidos. El campo <em>Spotify ajusta</em> te muestra cuánto lo va a mover.</p></div></details>
+    <details><summary>¿Qué tan precisa es la medición?</summary>
+      <div class="ans"><p>Sigue el método BS.1770 de forma aproximada y puede diferir unos 0,5 dB de un medidor certificado. Antes de entregar, chequeá con un medidor dedicado como Youlean Loudness Meter (tiene versión gratis).</p></div></details>
+    <details><summary>¿Los presets de artista suenan igual que esos discos?</summary>
+      <div class="ans"><p>No. Son puntos de partida inspirados en el carácter de cada producción: brillo, compresión, ancho, calidez, loudness. El sonido de un disco depende sobre todo de los arreglos, la interpretación y la grabación. Para acercarte más, usá un tema de ese artista como referencia.</p></div></details>
+    <details><summary>¿Qué diferencia hay entre la versión de Ableton y la VST3?</summary>
+      <div class="ans"><p>El procesamiento es el mismo. La de Ableton se integra con el Info View, la automatización y los presets de Live. La VST3/AU funciona en cualquier DAW, carga referencias de cualquier frecuencia de muestreo y muestra las explicaciones como tooltips.</p></div></details>
+    <details><summary>Mi Mac no abre el plugin.</summary>
+      <div class="ans"><p>Como no tiene firma de Apple, macOS puede ponerlo en cuarentena. Corré el comando de la sección de descarga, reiniciá el DAW y volvé a escanear los plugins.</p></div></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>pm mastering · hecho por Pau Márquez · Buenos Aires</span>
+    <span><a href="#top">Volver arriba ↑</a></span>
+  </div>
+</footer>
+
+<script>
+// Copiar comando
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+  const t=document.getElementById(b.dataset.copy).textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copiado';}catch(e){b.textContent='Seleccioná y copiá';}
+  setTimeout(()=>b.textContent='Copiar',1800);
+}));
+// Destacar la descarga del sistema operativo de quien visita (ley de Hick: una opción clara)
+(function(){
+  const win=/Windows/i.test(navigator.userAgent), mac=/Mac/i.test(navigator.userAgent);
+  const m=document.getElementById('dl-mac'), w=document.getElementById('dl-win');
+  if(win&&m&&w){m.className='btn ghost';w.className='btn primary';w.parentNode.insertBefore(w,m);}
+})();
+</script>
+</body>
+</html>
