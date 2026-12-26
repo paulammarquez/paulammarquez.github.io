@@ -1,5 +1,6 @@
 """Pau Mix v2 — UI rediseñada + presets de artista. DSP importado de build.py."""
 from build import track_code, master_code, write_amxd, APPV
+import lookup
 
 # ---------------------------------------------------------------- design tokens
 CARD = [0.165, 0.165, 0.185, 1.0]
@@ -414,11 +415,20 @@ def build_master():
     D = 44, 46
     # 1 estilo
     names = [s[0] for s in STYLES]
-    mn = p.menu("estilo", "Estilo", "Estilo", names, [10, 22, 158, 18],
+    p.label("Buscá un artista o tema y apretá Enter", [10, 20, 158, 12], 7.5)
+    search = p.add({"maxclass": "textedit", "numinlets": 1, "numoutlets": 4, "outlettype": ["", "int", "", ""],
+                    "parameter_enable": 0, "lines": 1, "wordwrap": 0, "fontsize": F_LABEL, "rounded": 4,
+                    "bgcolor": DARK, "textcolor": TXT, "bordercolor": ACCENT_DIM, "border": 1, "text": "",
+                    "annotation": "Escribí un artista (o «artista - tema») y apretá Enter: busca sus géneros en MusicBrainz y te sugiere el estilo más parecido."},
+                   [10, 33, 158, 18])
+    mn = p.menu("estilo", "Estilo", "Estilo", names, [10, 56, 158, 18],
                 "Elegí un género o artista. Leé la descripción y tocá Aplicar para cargar el punto de partida.")
-    tip = p.label(STYLES[0][1], [10, 44, 158, 86], F_SMALL, TXT2)
+    tip = p.label(STYLES[0][1], [10, 78, 158, 54], F_SMALL, TXT2)
     ap = p.text("aplicar", "Aplicar estilo", "Aplicar", "Aplicar estilo", "Aplicar estilo", [10, 136, 158, 20],
                 mode=0, info="Carga EQ, compresor, color, estéreo, techo y objetivo del estilo.", primary=True)
+    jsb = p.add({"maxclass": "newobj", "text": "js pm_lookup", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""],
+                 "saved_object_attributes": {"filename": "pm_lookup", "parameter_enable": 0}})
+    p.c(search, 0, jsb, 0); p.c(jsb, 0, mn, 0); p.c(jsb, 1, tip, 0)
     preset_block(p, mn, ap, STYLES, ST_KEYS, tip, 1)
 
     # 2 tono
@@ -554,5 +564,8 @@ def build_master():
 
 if __name__ == "__main__":
     write_amxd("PM Mastering Track.amxd", build_track())
-    write_amxd("PM Mastering.amxd", build_master())
+    js = lookup.js_code([s[0] for s in STYLES]).encode("utf-8")
+    write_amxd("PM Mastering.amxd", build_master(), [("pm_lookup.js", "TEXT", js)])
+    open("pm_lookup.js", "wb").write(js)
+    open("/home/claude/PauMix/Source/Lookup.h", "w").write(lookup.cpp_header())
     print("ok")

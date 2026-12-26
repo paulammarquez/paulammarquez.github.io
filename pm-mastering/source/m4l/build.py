@@ -701,7 +701,7 @@ class P:
             "platform_compatibility": 0, "autosave": 0}}
 
 
-def write_amxd(path, patch):
+def write_amxd(path, patch, extras=None):
     """Formato de Live 11/12: chunk ptch con contenedor mx@c + directorio dlst."""
     import os, time
     name = os.path.basename(path)
@@ -715,18 +715,26 @@ def write_amxd(path, patch):
     params["parameterbanks"] = {}
     params["inherited_shortname"] = 1
     pt["parameters"] = params
+    extras = extras or []
+    pt["dependency_cache"] = [{"name": n, "type": t.strip(), "implicit": 1} for n, t, _ in extras]
     js = json.dumps(patch, ensure_ascii=False, indent=1).encode("utf-8") + b"\n\x00"
     be = lambda n: struct.pack(">I", n)
     def fld(tag, val):
         return tag + be(8 + len(val)) + val
-    fn = name.encode("utf-8") + b"\x00"
-    fn += b"\x00" * ((4 - len(fn) % 4) % 4)
     mdat = int(time.time()) + 2082844800
-    fields = (fld(b"type", b"JSON") + fld(b"fnam", fn) + fld(b"sz32", be(len(js))) + fld(b"of32", be(16)) +
-              fld(b"vers", be(0)) + fld(b"flag", be(0x11)) + fld(b"mdat", be(mdat & 0xFFFFFFFF)))
-    dire = b"dire" + be(8 + len(fields)) + fields
-    dlst = b"dlst" + be(8 + len(dire)) + dire
-    ptch = b"mx@c" + be(16) + be(0) + be(16 + len(js)) + js + dlst
+    def entry(typ, fname, size, off, flag):
+        f = fname.encode("utf-8") + b"\x00"
+        f += b"\x00" * ((4 - len(f) % 4) % 4)
+        fields = (fld(b"type", typ) + fld(b"fnam", f) + fld(b"sz32", be(size)) + fld(b"of32", be(off)) +
+                  fld(b"vers", be(0)) + fld(b"flag", be(flag)) + fld(b"mdat", be(mdat & 0xFFFFFFFF)))
+        return b"dire" + be(8 + len(fields)) + fields
+    blob, dires, off = js, entry(b"JSON", name, len(js), 16, 0x11), 16 + len(js)
+    for n, t, data in extras:
+        dires += entry(t.encode().ljust(4), n, len(data), off, 0)
+        blob += data
+        off += len(data)
+    dlst = b"dlst" + be(8 + len(dires)) + dires
+    ptch = b"mx@c" + be(16) + be(0) + be(16 + len(blob)) + blob + dlst
     data = b"ampf" + struct.pack("<I", 4) + b"aaaa" + b"ptch" + struct.pack("<I", len(ptch)) + ptch
     with open(path, "wb") as fh:
         fh.write(data)

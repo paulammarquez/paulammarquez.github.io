@@ -1,6 +1,8 @@
 // Pau Mix Master — mastering, medición y referencia (port del device de Max for Live)
 #include "Common.h"
 #include "Presets.h"
+#include "Lookup.h"
+#include <map>
 
 using namespace pau;
 using APVTS = juce::AudioProcessorValueTreeState;
@@ -298,6 +300,61 @@ private:
     std::unique_ptr<juce::AudioBuffer<float>> ref;
 };
 
+// ============================================================ Búsqueda de estilo (MusicBrainz)
+struct LookupResult { int style = -1; juce::String message; };
+
+static LookupResult decideStyle (const juce::var& data)
+{
+    LookupResult r;
+    auto* arts = data.getProperty ("artists", juce::var()).getArray();
+    const juce::var* a = nullptr;
+    if (arts != nullptr)
+        for (auto& x : *arts)
+            if ((int) x.getProperty ("score", 0) >= 70 && x.getProperty ("tags", juce::var()).size() > 0) { a = &x; break; }
+    if (a == nullptr) { r.message = juce::String::fromUTF8 ("No encontré géneros para ese nombre. Elegí el estilo a mano."); return r; }
+    std::map<int, double> sc;
+    auto* tags = a->getProperty ("tags", juce::var()).getArray();
+    juce::StringArray top;
+    for (auto& t : *tags)
+    {
+        const auto tag = t.getProperty ("name", "").toString().toLowerCase();
+        const double c = juce::jmax (1, (int) t.getProperty ("count", 1));
+        if (top.size() < 3) top.add (t.getProperty ("name", "").toString());
+        for (auto& kv : styleKeywords())
+            for (auto* kw : kv.second)
+            {
+                const juce::String k = juce::String::fromUTF8 (kw);
+                if (tag == k) sc[kv.first] += c * (2 + juce::StringArray::fromTokens (k, " ", "").size());
+                else if (tag.contains (k)) sc[kv.first] += c * 0.5;
+            }
+    }
+    double best = 0;
+    for (auto& kv : sc) if (kv.second > best) { best = kv.second; r.style = kv.first; }
+    const auto name = a->getProperty ("name", "").toString();
+    if (r.style < 0) r.message = name + ": " + top.joinIntoString (" / ") + juce::String::fromUTF8 (". Sin estilo parecido; elegilo a mano.");
+    else r.message = juce::String::fromUTF8 ("Sugerido: ") + juce::String::fromUTF8 (masterStyles()[(size_t) r.style].name)
+                     + " (" + name + juce::String::fromUTF8 (" · ") + top.joinIntoString (" / ") + juce::String::fromUTF8 ("). Tocá Aplicar estilo.");
+    return r;
+}
+
+static LookupResult lookupStyle (const juce::String& query)
+{
+    const auto q = query.trim(), low = q.toLowerCase();
+    for (auto& kv : artistPresets())
+        for (auto* n : kv.second)
+            if (low.contains (n))
+                return { kv.first, juce::String::fromUTF8 ("Sugerido: ") + juce::String::fromUTF8 (masterStyles()[(size_t) kv.first].name)
+                                       + juce::String::fromUTF8 (" (preset propio del artista). Tocá Aplicar estilo.") };
+    const auto artist = q.upToFirstOccurrenceOf (" - ", false, false);
+    juce::URL url ("https://musicbrainz.org/ws/2/artist/");
+    url = url.withParameter ("fmt", "json").withParameter ("limit", "3").withParameter ("query", artist);
+    auto stream = url.createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
+                                             .withExtraHeaders (juce::String ("User-Agent: ") + lookupUserAgent() + "\r\nAccept: application/json")
+                                             .withConnectionTimeoutMs (8000));
+    if (stream == nullptr) return { -1, juce::String::fromUTF8 ("No pude conectarme. Revisá internet y probá de nuevo.") };
+    return decideStyle (juce::JSON::parse (stream->readEntireStreamAsString()));
+}
+
 // ============================================================ Editor
 class MasterEditor : public juce::AudioProcessorEditor, juce::Timer
 {
@@ -337,6 +394,30 @@ public:
         style.setSelectedItemIndex (p.styleIndex, juce::dontSendNotification);
         style.onChange = [this] { proc.styleIndex = style.getSelectedItemIndex(); updateTip(); };
         addAndMakeVisible (style);
+        search.setTextToShowWhenEmpty (juce::String::fromUTF8 ("Buscá un artista o tema y apretá Enter"), col::txt2);
+        search.setColour (juce::TextEditor::backgroundColourId, col::dark);
+        search.setColour (juce::TextEditor::outlineColourId, col::accentD);
+        search.setColour (juce::TextEditor::textColourId, col::txt);
+        search.setFont (juce::FontOptions (13.0f));
+        search.setTooltip (juce::String::fromUTF8 ("Busca los géneros del artista en MusicBrainz y te sugiere el estilo más parecido."));
+        search.onReturnKey = [this]
+        {
+            const auto q = search.getText();
+            if (q.trim().length() < 2) return;
+            tip.setText (juce::String::fromUTF8 ("Buscando\xe2\x80\xa6"), juce::dontSendNotification);
+            juce::Component::SafePointer<MasterEditor> safe (this);
+            juce::Thread::launch ([safe, q]
+            {
+                auto r = lookupStyle (q);
+                juce::MessageManager::callAsync ([safe, r]
+                {
+                    if (safe == nullptr) return;
+                    if (r.style >= 0) safe->style.setSelectedItemIndex (r.style, juce::sendNotificationSync);
+                    safe->tip.setText (r.message, juce::dontSendNotification);
+                });
+            });
+        };
+        addAndMakeVisible (search);
         tip.setFont (juce::FontOptions (12.5f));
         tip.setJustificationType (juce::Justification::topLeft);
         addAndMakeVisible (tip);
@@ -447,6 +528,7 @@ public:
 
         auto in = [] (juce::Rectangle<int> r) { return r.reduced (12).withTrimmedTop (20); };
         auto r = in (cEst);
+        search.setBounds (r.removeFromTop (26)); r.removeFromTop (6);
         style.setBounds (r.removeFromTop (26)); r.removeFromTop (6);
         apply.setBounds (r.removeFromBottom (28)); tip.setBounds (r);
 
@@ -503,6 +585,7 @@ private:
     std::vector<std::unique_ptr<Knob>> knobs;
     std::vector<Knob*> tono, compK, colorK, loudK;
     juce::ComboBox style;
+    juce::TextEditor search;
     juce::Label tip;
     juce::TextButton apply, adjust, resetB, monoB, refOn, abB, loadRef;
     std::vector<std::unique_ptr<APVTS::ButtonAttachment>> toggles;
